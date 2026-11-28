@@ -5,12 +5,14 @@ export default class Player {
   }
 
   reset() {
+    
     this.x = 0;
-    this.z = 0;
+    this.z = 8;
 
     // Camera height above the current floor
     this.y = 1.7;
     this.groundY = 0;
+    
 
     this.velocityY = 0;
 
