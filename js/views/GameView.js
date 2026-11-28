@@ -947,15 +947,21 @@ export default class GameView {
     this.pickups = [];
   }
 
-  setCamera(x, y, z, yaw, pitch) {
-    if (!this.camera) return;
+  
+  setCamera(player, bob = 0) {
+    if (!this.camera || !player) return;
 
-    this.camera.position.set(x, y, z);
+    this.camera.position.set(
+      player.x,
+      player.y + bob,
+      player.z
+    );
+
     this.camera.rotation.order = "YXZ";
-    this.camera.rotation.y = yaw;
-    this.camera.rotation.x = pitch;
+    this.camera.rotation.y = player.yaw;
+    this.camera.rotation.x = player.pitch;
   }
-
+  
   render() {
     if (!this.renderer || !this.scene || !this.camera) return;
 
