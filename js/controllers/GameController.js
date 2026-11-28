@@ -1112,7 +1112,7 @@ export default class GameController {
 
       if (startButton) {
         startButton.disabled = false;
-        startButton.textContent = "ENTER THE CITY";
+        startButton.textContent = "DEPLOY TO BATTLEFIELD";
       }
     }
   }
