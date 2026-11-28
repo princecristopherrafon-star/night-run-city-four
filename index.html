@@ -5,8 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111619">
-<meta name="description" content="NIGHT RUN: CITY OF FOUR">
-<title>NIGHT RUN: CITY OF FOUR</title>
+<meta name="description" content="YUDIPARTMENT - Tactical 3D Combat">
+<title>YUDIPARTMENT</title>
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -216,6 +216,202 @@
   transition: opacity .05s, transform .05s;
 }
 
+/* ===== YUDIPARTMENT MAIN MENU ===== */
+
+#menu {
+  background:
+    linear-gradient(90deg,rgba(5,8,10,.96),rgba(5,8,10,.68)),
+    linear-gradient(0deg,#080b0ddd,#11161988);
+}
+
+#menu .panel {
+  width: min(520px,92%);
+  padding: 32px 26px;
+  text-align: left;
+  background: rgba(17,22,25,.96);
+  border: 1px solid #ffffff24;
+  border-left: 4px solid #e58b32;
+  border-radius: 5px;
+  box-shadow: 0 20px 70px #000c;
+}
+
+#menu .kicker {
+  color: #e58b32;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+#menu .logo {
+  margin: 22px 0 16px;
+  color: #f1f1ed;
+  font-size: clamp(32px,8vw,55px);
+  line-height: .98;
+  font-weight: 1000;
+  letter-spacing: -2px;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+#menu .logo span {
+  color: #e58b32;
+}
+
+#menu .mission-tag {
+  display: inline-block;
+  margin-bottom: 16px;
+  padding: 7px 10px;
+  color: #f0a34d;
+  background: #e58b321c;
+  border: 1px solid #e58b3255;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+#menu .subtitle {
+  color: #b9c0c2;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+
+#menu .mission-status {
+  margin: 22px 0;
+  color: #d6d9d8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+#menu .status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #e58b32;
+  box-shadow: 0 0 10px #e58b32;
+}
+
+#menu .primary {
+  width: 100%;
+  min-height: 54px;
+  color: #171717;
+  background: linear-gradient(135deg,#f2a34d,#c86c24);
+  border: 1px solid #ffc078;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 1000;
+  letter-spacing: 1.5px;
+  box-shadow: 0 8px 24px #e58b3228;
+}
+
+#menu .secondary {
+  width: 100%;
+  margin-top: 10px;
+  color: #d2d5d5;
+  background: #252c30;
+  border: 1px solid #ffffff25;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+#menu .small {
+  margin-top: 22px;
+  color: #929a9d;
+  font-size: 9px;
+  line-height: 1.8;
+  letter-spacing: 1px;
+}
+
+#menu .credit {
+  margin-top: 16px;
+  color: #737d81;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+#menu .credit b {
+  color: #d9d9d5;
+}
+
+/* ===== YUDIPARTMENT DEATH SCREEN ===== */
+
+#caught {
+  background:
+    radial-gradient(
+      ellipse at center,
+      #3b100f 0%,
+      #160b0b 48%,
+      #050607 100%
+    );
+  text-align: center;
+}
+
+.death-panel {
+  width: min(560px,95%);
+  padding: 30px 15px;
+  text-align: center;
+}
+
+.death-kicker {
+  color: #e58b32;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.death-title {
+  margin: 30px 0 5px;
+  color: #ff3b32;
+  font-size: clamp(46px,12vw,86px);
+  font-weight: 1000;
+  line-height: .95;
+  letter-spacing: -3px;
+  text-shadow:
+    0 0 10px #ff332b,
+    0 0 35px #ff171799,
+    0 0 75px #ff171755;
+  animation: deathPulse 1.4s infinite alternate;
+}
+
+.death-subtitle {
+  margin-top: 16px;
+  color: #f2a34d;
+  font-size: clamp(20px,6vw,34px);
+  font-weight: 1000;
+  letter-spacing: 2px;
+}
+
+.death-message {
+  margin: 28px 0;
+  color: #b5b5b5;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+#caught .primary {
+  width: 100%;
+  max-width: 320px;
+  color: #171717;
+  background: linear-gradient(135deg,#f2a34d,#c86c24);
+  border: 1px solid #ffc078;
+  border-radius: 4px;
+}
+
+@keyframes deathPulse {
+  from {
+    transform: scale(1);
+    opacity: .85;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
 /* ===== SMALL MOBILE SCREENS ===== */
 
 @media(max-width:390px) {
@@ -243,6 +439,10 @@
     height: 76px;
     right: 12px;
   }
+
+  #menu .panel {
+    padding: 25px 19px;
+  }
 }
 </style>
 </head>
@@ -264,55 +464,37 @@
   <div class="pill" id="status">CITY SECTOR 01</div>
   <div class="pill" id="stamina">STAMINA 100%</div>
 
-  <!-- Weapon information -->
-
   <div id="weaponHUD">
     <span id="weaponName">NO WEAPON</span>
     <span id="weaponAmmo">AMMO --</span>
   </div>
 
-  <!-- Center crosshair -->
-
   <div id="cross"></div>
 
-  <!-- Enemy warning -->
-
   <div id="warning">SOMETHING IS RIGHT BEHIND YOU</div>
-
-  <!-- Control hint -->
 
   <div id="bottomhint">
     DRAG TO LOOK · JOYSTICK TO MOVE · HOLD SPRINT · JUMP TO VAULT
   </div>
 
-  <!-- Movement joystick -->
-
   <div id="joystick">
     <div id="stick"></div>
   </div>
-
-  <!-- Jump -->
 
   <button class="action" id="jump" aria-label="Jump">
     <span class="control-icon">↑</span>
     <span class="control-label">JUMP</span>
   </button>
 
-  <!-- Sprint -->
-
   <button class="action" id="sprint" aria-label="Sprint">
     <span class="control-icon">⚡</span>
     <span class="control-label">SPRINT</span>
   </button>
 
-  <!-- Shoot -->
-
   <button class="action" id="shootBtn" aria-label="Shoot">
     <span class="control-icon">◎</span>
     <span class="control-label">FIRE</span>
   </button>
-
-  <!-- Pickup -->
 
   <button class="action" id="pickupBtn" aria-label="Pick up">
     <span class="control-icon">✋</span>
@@ -334,33 +516,44 @@
   </div>
 </div>
 
-<!-- ===== MAIN MENU ===== -->
+<!-- ===== YUDIPARTMENT MAIN MENU ===== -->
 
 <div id="menu">
   <div class="panel">
 
-    <div class="kicker">AN IMMERSIVE FIRST-PERSON HORROR RUN</div>
+    <div class="kicker">
+      YUDIPARTMENT // TACTICAL COMBAT DIVISION
+    </div>
 
     <div class="logo">
-      NIGHT RUN<span>:</span><br>
-      CITY OF FOUR
+      YUDI<span>PARTMENT</span>
+    </div>
+
+    <div class="mission-tag">
+      OPERATION // CITY ASSAULT
     </div>
 
     <div class="subtitle">
-      The streets are empty. The skyline is alive.
-      Four terrifying figures are hunting you through a neon-soaked city.
-      Explore, collect weapons, fight back, and survive.
+      HOSTILE FORCES HAVE TAKEN CONTROL OF THE SECTOR.
+      Enter the battlefield, secure weapons, eliminate threats,
+      and survive.
     </div>
 
-    <button class="primary" id="start">ENTER THE CITY</button>
+    <div class="mission-status">
+      <span class="status-dot"></span>
+      MISSION STATUS: ACTIVE THREAT
+    </div>
+
+    <button class="primary" id="start">
+      DEPLOY TO BATTLEFIELD
+    </button>
 
     <button class="secondary" id="musicToggle">
       BACKGROUND MUSIC: ON
     </button>
 
     <div class="small">
-      MOBILE CONTROLS · 3D CITY · FOUR 3D PURSUERS<br>
-      Headphones recommended. Internet required for the 3D engine.
+      FOUR HOSTILES · 3D COMBAT ARENA · MOBILE CONTROLS
     </div>
 
     <div class="credit">
@@ -373,11 +566,28 @@
 <!-- ===== GAME OVER ===== -->
 
 <div id="caught">
-  <div>
-    <div class="kicker">RUN ENDED</div>
-    <h1>CAUGHT</h1>
-    <p style="color:#a9c3cf">The city went quiet.</p>
-    <button class="primary" id="retry">RUN AGAIN</button>
+  <div class="death-panel">
+
+    <div class="death-kicker">
+      YUDIPARTMENT // OPERATIVE DOWN
+    </div>
+
+    <h1 class="death-title">
+      YUDIPUTA!!!
+    </h1>
+
+    <div class="death-subtitle">
+      KA MANGO SIMO
+    </div>
+
+    <p class="death-message">
+      MISSION FAILED. YOU DID NOT SURVIVE.
+    </p>
+
+    <button class="primary" id="retry">
+      TRY AGAIN
+    </button>
+
   </div>
 </div>
 
@@ -396,4 +606,5 @@ window.addEventListener("unhandledrejection", function(event) {
 <script type="module" src="./js/main.js"></script>
 
 </body>
-</html>
+    </html>
+    
