@@ -592,8 +592,9 @@ export default class GameView {
         maxZ: startZ,
         startZ,
         endZ,
-        startHeight: height,
-        endHeight: 0,
+        startHeight: 0,
+endHeight: height,
+        
         ramp: true
       });
 
@@ -1064,16 +1065,12 @@ export default class GameView {
       }
     };
 
-    // Side-platform access ramps.
-    makeRamp(-30, 22, -11, 4.675, 6);
-    makeRamp(30, 22, -11, 4.675, 6);
+    makeRamp(-30, 22, -11, 5.325, 6);
+makeRamp(30, 22, -11, 5.325, 6);
 
-    // Rear command platform access.
-    makeRamp(0, 52, 25, 8.1, 6);
+makeRamp(0, 52, 25, 8.325, 6);
 
-    // Front overwatch platform access.
-    makeRamp(0, -31, -39, 5.775, 7);
-
+makeRamp(0, -31, -39, 6.325, 7);
     // Symmetrical elevated side observation decks.
     for (const side of [-1, 1]) {
       this.addBox(
