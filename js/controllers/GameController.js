@@ -1303,77 +1303,96 @@ this.createPickups();
   
   
   updateObstacles() {
-    const playerFeet = this.player.y - 1.7;
-
-    const resolveCollision = (
-  x,
-  z,
-  halfWidth,
-  halfDepth,
-  top = Infinity,
-  bottom = -Infinity
-) => {
-  // Ignore obstacles that do not overlap the player's height.
-  if (
-    playerFeet >= top ||
-    this.player.y <= bottom
-  ) {
-    return;
-  }
-      const overlapX = halfWidth - Math.abs(dx);
-      const overlapZ = halfDepth - Math.abs(dz);
-
-      if (overlapX < overlapZ) {
-        this.player.x +=
-          Math.sign(dx || 1) * overlapX;
-
-        this.player.velocity.x = 0;
-      } else {
-        this.player.z +=
-          Math.sign(dz || 1) * overlapZ;
-
-        this.player.velocity.z = 0;
-      }
-    };
-
-    // Arena obstacles.
-    for (const obstacle of this.view.obstacles || []) {
-      if (!obstacle || !obstacle.geometry) continue;
-
-      const params = obstacle.geometry.parameters;
-
-      if (!params) continue;
-
-      const width = params.width * (obstacle.scale?.x || 1);
-      const depth = params.depth * (obstacle.scale?.z || 1);
-      const height = params.height * (obstacle.scale?.y || 1);
-
-      resolveCollision(
-        obstacle.position.x,
-        obstacle.position.z,
-        width / 2 + 0.35,
-        depth / 2 + 0.35,
-        obstacle.position.y + height / 2
-      );
-    }
-
-    // Building wall colliders.
-    for (const building of this.view.buildings || []) {
-      const data = building.userData;
-
-      if (!data || !data.solid) continue;
-
-      resolveCollision(
-  building.position.x,
-  building.position.z,
-  data.width / 2 + 0.35,
-  data.depth / 2 + 0.35,
-  data.top,
-  data.bottom
-);
-    }
-        }
   
+updateObstacles() {
+  const playerFeet = this.player.y - 1.7;
+
+  const resolveCollision = (
+    x,
+    z,
+    halfWidth,
+    halfDepth,
+    top = Infinity,
+    bottom = -Infinity
+  ) => {
+    // Check vertical overlap first.
+    if (
+      playerFeet >= top ||
+      this.player.y <= bottom
+    ) {
+      return;
+    }
+
+    const dx = this.player.x - x;
+    const dz = this.player.z - z;
+
+    // No horizontal overlap.
+    if (
+      Math.abs(dx) >= halfWidth ||
+      Math.abs(dz) >= halfDepth
+    ) {
+      return;
+    }
+
+    const overlapX = halfWidth - Math.abs(dx);
+    const overlapZ = halfDepth - Math.abs(dz);
+
+    // Push player out through the nearest side.
+    if (overlapX < overlapZ) {
+      this.player.x +=
+        Math.sign(dx || 1) * overlapX;
+
+      this.player.velocity.x = 0;
+    } else {
+      this.player.z +=
+        Math.sign(dz || 1) * overlapZ;
+
+      this.player.velocity.z = 0;
+    }
+  };
+
+  // Arena obstacles.
+  for (const obstacle of this.view.obstacles || []) {
+    if (!obstacle || !obstacle.geometry) continue;
+
+    const params = obstacle.geometry.parameters;
+    if (!params) continue;
+
+    const width =
+      params.width * (obstacle.scale?.x || 1);
+
+    const depth =
+      params.depth * (obstacle.scale?.z || 1);
+
+    const height =
+      params.height * (obstacle.scale?.y || 1);
+
+    resolveCollision(
+      obstacle.position.x,
+      obstacle.position.z,
+      width / 2 + 0.35,
+      depth / 2 + 0.35,
+      obstacle.position.y + height / 2
+    );
+  }
+
+  // Building wall colliders.
+  for (const building of this.view.buildings || []) {
+    const data = building.userData;
+
+    if (!data || !data.solid) continue;
+
+    resolveCollision(
+      building.position.x,
+      building.position.z,
+      data.width / 2 + 0.35,
+      data.depth / 2 + 0.35,
+      data.top,
+      data.bottom
+    );
+  }
+}
+    
 
   endGame() {
     if (this.gameOver) return;
