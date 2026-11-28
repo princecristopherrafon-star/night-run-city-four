@@ -154,15 +154,29 @@ export default class Player {
       this.velocity.z = 0;
     }
 
+    
     // DETECT CURRENT FLOOR OR RAMP HEIGHT
-    let targetGroundY = 0;
+    let targetGroundY = this.groundY;
 
-    if (typeof getGroundHeight === "function") {
+    const grounded =
+      this.y - 1.7 <= this.groundY + 0.06 &&
+      this.velocityY <= 0;
+
+    if (
+      grounded &&
+      typeof getGroundHeight === "function"
+    ) {
       const detectedHeight = getGroundHeight(
-  this.x,
-  this.z,
-  this.groundY
-);
+        this.x,
+        this.z,
+        this.groundY
+      );
+
+      if (Number.isFinite(detectedHeight)) {
+        targetGroundY = detectedHeight;
+      }
+    }
+    
 
       if (Number.isFinite(detectedHeight)) {
         targetGroundY = detectedHeight;
