@@ -1287,30 +1287,42 @@ makeRamp(0, -31, -39, 6.325, 7);
     addObstacle(0, -27, 7, 3, 1.8, concrete);
   }
   
+  
   resetWorld() {
     if (!this.scene) return;
 
+    // Destroy old enemies first.
     for (const enemy of this.enemies || []) {
       if (enemy && typeof enemy.destroy === "function") {
         enemy.destroy();
       }
     }
 
-    for (const obstacle of this.obstacles || []) {
-      if (obstacle.parent) {
-        obstacle.parent.remove(obstacle);
+    // Remove every generated world object.
+    // Keep only the original lights from init().
+    const permanentObjects = this.baseSceneChildren || new Set();
+
+    for (const object of [...this.scene.children]) {
+      if (!permanentObjects.has(object)) {
+        this.scene.remove(object);
       }
     }
 
+    // Clear old collision and world data.
     this.enemies = [];
     this.obstacles = [];
-    this.floorZones = []
+    this.buildings = [];
+    this.lamps = [];
+    this.pickups = [];
+    this.landmarks = [];
+    this.floorZones = [];
 
+    // Rebuild a fresh world.
     this.createCity();
     this.createEnemies();
     this.createObstacles();
   }
-
+  
   setCamera(x, y, z) {
     if (!this.camera) return;
 
