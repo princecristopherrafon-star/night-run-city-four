@@ -1061,7 +1061,6 @@ makeRamp(30, 22, -11, 5.325, 6);
 makeRamp(0, 52, 25, 8.325, 6);
 
 makeRamp(0, -31, -39, 6.325, 7);
-    // Symmetrical elevated side observation decks.
     
           }
   
