@@ -571,12 +571,14 @@ export default class GameView {
       );
     }
 
-    // Central concrete combat pad.
+    
+    // Central concrete combat pad - flush with spawn ground.
     this.addBox(
-      this.scene, 0, 0.2, 0,
-      28, 0.4, 28,
+      this.scene, 0, 0.02, 0,
+      28, 0.04, 28,
       concrete, false
     );
+    
 
     // Painted tactical markings.
     this.addBox(
