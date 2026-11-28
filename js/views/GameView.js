@@ -1062,44 +1062,7 @@ makeRamp(0, 52, 25, 8.325, 6);
 
 makeRamp(0, -31, -39, 6.325, 7);
     // Symmetrical elevated side observation decks.
-    for (const side of [-1, 1]) {
-      this.addBox(
-        this.scene,
-        side * 52,
-        10,
-        12,
-        14,
-        0.7,
-        12,
-        steel,
-        false
-      );
-
-      this.floorZones.push({
-        minX: side * 52 - 6.5,
-        maxX: side * 52 + 6.5,
-        minZ: 6.5,
-        maxZ: 17.5,
-        height: 10.35
-      });
-
-      // Heavy support columns.
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          this.addBox(
-            this.scene,
-            side * 52 + sx * 5.5,
-            5,
-            12 + sz * 4.5,
-            0.8,
-            10,
-            0.8,
-            supportMat,
-            true
-          );
-        }
-      }
-    }
+    
           }
   
   createArenaCover() {
