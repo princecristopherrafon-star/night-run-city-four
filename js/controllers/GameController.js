@@ -1306,25 +1306,20 @@ this.createPickups();
     const playerFeet = this.player.y - 1.7;
 
     const resolveCollision = (
-      x,
-      z,
-      halfWidth,
-      halfDepth,
-      top = Infinity
-    ) => {
-      // Allow the player to move above an obstacle.
-      if (playerFeet >= top) return;
-
-      const dx = this.player.x - x;
-      const dz = this.player.z - z;
-
-      if (
-        Math.abs(dx) >= halfWidth ||
-        Math.abs(dz) >= halfDepth
-      ) {
-        return;
-      }
-
+  x,
+  z,
+  halfWidth,
+  halfDepth,
+  top = Infinity,
+  bottom = -Infinity
+) => {
+  // Ignore obstacles that do not overlap the player's height.
+  if (
+    playerFeet >= top ||
+    this.player.y <= bottom
+  ) {
+    return;
+  }
       const overlapX = halfWidth - Math.abs(dx);
       const overlapZ = halfDepth - Math.abs(dz);
 
@@ -1369,11 +1364,13 @@ this.createPickups();
       if (!data || !data.solid) continue;
 
       resolveCollision(
-        building.position.x,
-        building.position.z,
-        data.width / 2 + 0.35,
-        data.depth / 2 + 0.35
-      );
+  building.position.x,
+  building.position.z,
+  data.width / 2 + 0.35,
+  data.depth / 2 + 0.35,
+  data.top,
+  data.bottom
+);
     }
         }
   
