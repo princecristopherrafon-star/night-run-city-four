@@ -4,152 +4,384 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080d13">
+<meta name="theme-color" content="#111619">
 <meta name="description" content="NIGHT RUN: CITY OF FOUR">
 <title>NIGHT RUN: CITY OF FOUR</title>
+
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="./css/style.css">
+
 <style>
-#weaponHUD{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 52px);display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid #7cecff99;border-radius:11px;background:#171333eF;color:#fff;font-size:11px;letter-spacing:1px;pointer-events:none}
-#weaponName{color:#7cecff;font-weight:900}
-#weaponAmmo{color:#ffe16a;font-weight:900}
-#shootBtn{display:none;right:14px;bottom:calc(env(safe-area-inset-bottom) + 110px);width:76px;height:76px;border-color:#ff65cf;color:#ffb7e6;background:linear-gradient(145deg,#753d83ee,#241333ee);font-size:11px}
-#pickupBtn{display:none;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 128px);width:auto;min-width:116px;height:48px;padding:0 16px;border-radius:13px;background:#ffcf45;color:#231b36;border:2px solid #fff;font-size:11px;white-space:nowrap}
-#weaponFlash{position:fixed;z-index:4;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff4a6 18%,#ff9a35 40%,transparent 72%);filter:blur(2px);opacity:0;transform:scale(.45);pointer-events:none;transition:opacity .05s,transform .05s}
-#hud .action{pointer-events:auto;touch-action:none}
-@media(max-width:390px){
-#shootBtn{width:66px;height:66px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 104px)}
-#weaponHUD{top:calc(env(safe-area-inset-top) + 52px);font-size:9px;gap:7px}
+:root {
+  --tactical-orange: #e58b32;
+  --tactical-dark: #111619;
+  --tactical-panel: rgba(17,22,25,.9);
+  --tactical-white: #f1f1ed;
+  --tactical-gray: #a8afb2;
 }
-  /* MOBILE COMBAT CONTROLS */
+
+/* ===== WEAPON HUD ===== */
+
+#weaponHUD {
+  position: absolute;
+  left: 16px;
+  top: calc(env(safe-area-inset-top) + 54px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 15px;
+  border: 1px solid #ffffff26;
+  border-left: 3px solid var(--tactical-orange);
+  border-radius: 8px;
+  background: var(--tactical-panel);
+  color: var(--tactical-white);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+#weaponName {
+  color: #f0a34d;
+  font-weight: 900;
+}
+
+#weaponAmmo {
+  color: #ffffff;
+  font-weight: 900;
+}
+
+/* ===== HUD BUTTONS ===== */
+
+#hud .action {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid #ffffff35;
+  background: linear-gradient(145deg,#343a3e,#14181b);
+  color: #f3f3f3;
+  box-shadow:
+    0 7px 18px #0009,
+    inset 0 1px 0 #ffffff20;
+  backdrop-filter: blur(8px);
+  transition: transform .12s, background .12s;
+}
+
+#hud .action:active {
+  transform: scale(.92);
+  background: #a65f28;
+}
+
+/* ===== MOVEMENT JOYSTICK ===== */
+
 #joystick {
+  position: absolute;
+  left: 18px;
+  bottom: calc(env(safe-area-inset-bottom) + 25px);
   width: 148px;
   height: 148px;
-  left: 18px;
+  border-radius: 50%;
+  border: 2px solid #d6d6d64d;
+  background: radial-gradient(circle,#555b6030,#111619a8);
+  box-shadow:
+    inset 0 0 25px #0009,
+    0 6px 20px #0008;
+  pointer-events: auto;
+  touch-action: none;
 }
 
 #stick {
+  position: absolute;
   width: 58px;
   height: 58px;
   left: 45px;
   top: 45px;
+  border-radius: 50%;
+  border: 2px solid #ffffff70;
+  background: linear-gradient(145deg,#737b80,#252b2f);
+  box-shadow:
+    0 5px 14px #000b,
+    inset 0 1px 2px #ffffff55;
+  pointer-events: none;
 }
 
-#hud .action {
+/* ===== ACTION BUTTONS ===== */
+
+#hud .action:not(#pauseBtn):not(#pickupBtn) {
   width: 84px;
   height: 84px;
-  font-size: 27px;
+  border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
 }
 
 #jump {
   right: 112px;
+  bottom: calc(env(safe-area-inset-bottom) + 30px);
 }
 
 #sprint {
   right: 18px;
+  bottom: calc(env(safe-area-inset-bottom) + 30px);
+  border-color: #e58b3270 !important;
+  color: #f0a34d !important;
 }
 
+/* ===== SHOOT BUTTON ===== */
+
 #shootBtn {
-  width: 84px;
-  height: 84px;
+  display: none;
   right: 18px;
   bottom: calc(env(safe-area-inset-bottom) + 124px);
+  width: 84px;
+  height: 84px;
+  border: 2px solid #f09a3e !important;
+  background: linear-gradient(145deg,#75431f,#24170e) !important;
+  color: #ffc078 !important;
+  box-shadow:
+    0 0 0 5px #e58b321c,
+    0 8px 22px #000b;
 }
+
+/* ===== PICKUP BUTTON ===== */
+
+#pickupBtn {
+  display: none;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 128px);
+  transform: translateX(-50%);
+  width: auto;
+  min-width: 116px;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid #f0a34d !important;
+  background: linear-gradient(145deg,#a9682d,#633b1e) !important;
+  color: #fff !important;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/* ===== ICONS AND LABELS ===== */
 
 #hud .control-icon {
   display: block;
-  font-size: 28px;
+  font-size: 29px;
   line-height: 1;
 }
 
 #hud .control-label {
   display: block;
   font-size: 9px;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
+}
+
+/* ===== OTHER HUD ELEMENTS ===== */
+
+#bottomhint {
+  color: #d0d0d080;
+  text-shadow: 0 2px 5px #000;
+}
+
+#weaponFlash {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0%,
+    #fff4a6 18%,
+    #ff9a35 40%,
+    transparent 72%
+  );
+  filter: blur(2px);
+  opacity: 0;
+  transform: scale(.45);
+  pointer-events: none;
+  transition: opacity .05s, transform .05s;
+}
+
+/* ===== SMALL MOBILE SCREENS ===== */
+
+@media(max-width:390px) {
+  #weaponHUD {
+    top: calc(env(safe-area-inset-top) + 52px);
+    font-size: 9px;
+    gap: 7px;
+  }
+
+  #hud .action:not(#pauseBtn):not(#pickupBtn) {
+    width: 76px;
+    height: 76px;
+  }
+
+  #jump {
+    right: 100px;
+  }
+
+  #sprint {
+    right: 12px;
+  }
+
+  #shootBtn {
+    width: 76px;
+    height: 76px;
+    right: 12px;
+  }
 }
 </style>
 </head>
+
 <body>
+
 <div id="game"></div>
 <div id="vignette"></div>
 <div id="weaponFlash"></div>
 <div id="grain"></div>
 
+<!-- ===== GAME HUD ===== -->
+
 <div id="hud">
-<button id="pauseBtn" class="action">Ⅱ</button>
-<div class="pill" id="distance">THREAT: -- m</div>
-<div class="pill" id="status">CITY SECTOR 01</div>
-<div class="pill" id="stamina">STAMINA 100%</div>
 
-<div id="weaponHUD">
-<span id="weaponName">NO WEAPON</span>
-<span id="weaponAmmo">AMMO --</span>
-<button class="action" id="jump" aria-label="Jump">
-  <span class="control-icon">↑</span>
-  <span class="control-label">JUMP</span>
-</button>
+  <button id="pauseBtn" class="action" aria-label="Pause">Ⅱ</button>
 
-<button class="action" id="sprint" aria-label="Sprint">
-  <span class="control-icon">⚡</span>
-  <span class="control-label">SPRINT</span>
-</button>
+  <div class="pill" id="distance">THREAT: -- m</div>
+  <div class="pill" id="status">CITY SECTOR 01</div>
+  <div class="pill" id="stamina">STAMINA 100%</div>
 
-<button class="action" id="shootBtn" aria-label="Shoot">
-  <span class="control-icon">◎</span>
-  <span class="control-label">SHOOT</span>
-</button>
+  <!-- Weapon information -->
 
-<button class="action" id="pickupBtn" aria-label="Pick up">
-  <span class="control-icon">✋</span>
-  <span class="control-label">PICK UP</span>
-</button>
-<div id="bottomhint">DRAG TO LOOK · JOYSTICK TO MOVE · HOLD SPRINT · JUMP TO VAULT</div>
-<div id="joystick"><div id="stick"></div></div>
+  <div id="weaponHUD">
+    <span id="weaponName">NO WEAPON</span>
+    <span id="weaponAmmo">AMMO --</span>
+  </div>
 
-<button class="action" id="jump">JUMP</button>
-<button class="action" id="sprint">SPRINT</button>
-<button class="action" id="shootBtn">SHOOT</button>
-<button class="action" id="pickupBtn">PICK UP</button>
+  <!-- Center crosshair -->
+
+  <div id="cross"></div>
+
+  <!-- Enemy warning -->
+
+  <div id="warning">SOMETHING IS RIGHT BEHIND YOU</div>
+
+  <!-- Control hint -->
+
+  <div id="bottomhint">
+    DRAG TO LOOK · JOYSTICK TO MOVE · HOLD SPRINT · JUMP TO VAULT
+  </div>
+
+  <!-- Movement joystick -->
+
+  <div id="joystick">
+    <div id="stick"></div>
+  </div>
+
+  <!-- Jump -->
+
+  <button class="action" id="jump" aria-label="Jump">
+    <span class="control-icon">↑</span>
+    <span class="control-label">JUMP</span>
+  </button>
+
+  <!-- Sprint -->
+
+  <button class="action" id="sprint" aria-label="Sprint">
+    <span class="control-icon">⚡</span>
+    <span class="control-label">SPRINT</span>
+  </button>
+
+  <!-- Shoot -->
+
+  <button class="action" id="shootBtn" aria-label="Shoot">
+    <span class="control-icon">◎</span>
+    <span class="control-label">FIRE</span>
+  </button>
+
+  <!-- Pickup -->
+
+  <button class="action" id="pickupBtn" aria-label="Pick up">
+    <span class="control-icon">✋</span>
+    <span class="control-label">PICK UP</span>
+  </button>
+
 </div>
 
 <div id="toast"></div>
 
+<!-- ===== PAUSE MENU ===== -->
+
 <div id="pauseLayer">
-<div class="panel">
-<div class="kicker">TAKE A BREATH</div>
-<div class="logo">PAUSED</div>
-<button class="primary" id="resumeBtn">RESUME RUN</button>
-<button class="secondary" id="restartBtn">RESTART</button>
+  <div class="panel">
+    <div class="kicker">TAKE A BREATH</div>
+    <div class="logo">PAUSED</div>
+    <button class="primary" id="resumeBtn">RESUME RUN</button>
+    <button class="secondary" id="restartBtn">RESTART</button>
+  </div>
 </div>
-</div>
+
+<!-- ===== MAIN MENU ===== -->
 
 <div id="menu">
-<div class="panel">
-<div class="kicker">AN IMMERSIVE FIRST-PERSON HORROR RUN</div>
-<div class="logo">NIGHT RUN<span>:</span><br>CITY OF FOUR</div>
-<div class="subtitle">The streets are empty. The skyline is alive. Four terrifying figures are hunting you through a neon-soaked city. Explore, collect weapons, fight back, and survive.</div>
-<button class="primary" id="start">ENTER THE CITY</button>
-<button class="secondary" id="musicToggle">BACKGROUND MUSIC: ON</button>
-<div class="small">MOBILE CONTROLS · 3D CITY · FOUR 3D PURSUERS<br>Headphones recommended. Internet required for the 3D engine.</div>
-<div class="credit">DEVELOPED BY <b>PRINCE CRISTOPHER RAFON</b></div>
-</div>
+  <div class="panel">
+
+    <div class="kicker">AN IMMERSIVE FIRST-PERSON HORROR RUN</div>
+
+    <div class="logo">
+      NIGHT RUN<span>:</span><br>
+      CITY OF FOUR
+    </div>
+
+    <div class="subtitle">
+      The streets are empty. The skyline is alive.
+      Four terrifying figures are hunting you through a neon-soaked city.
+      Explore, collect weapons, fight back, and survive.
+    </div>
+
+    <button class="primary" id="start">ENTER THE CITY</button>
+
+    <button class="secondary" id="musicToggle">
+      BACKGROUND MUSIC: ON
+    </button>
+
+    <div class="small">
+      MOBILE CONTROLS · 3D CITY · FOUR 3D PURSUERS<br>
+      Headphones recommended. Internet required for the 3D engine.
+    </div>
+
+    <div class="credit">
+      DEVELOPED BY <b>PRINCE CRISTOPHER RAFON</b>
+    </div>
+
+  </div>
 </div>
 
+<!-- ===== GAME OVER ===== -->
+
 <div id="caught">
-<div>
-<div class="kicker">RUN ENDED</div>
-<h1>CAUGHT</h1>
-<p style="color:#a9c3cf">The city went quiet.</p>
-<button class="primary" id="retry">RUN AGAIN</button>
+  <div>
+    <div class="kicker">RUN ENDED</div>
+    <h1>CAUGHT</h1>
+    <p style="color:#a9c3cf">The city went quiet.</p>
+    <button class="primary" id="retry">RUN AGAIN</button>
+  </div>
 </div>
-</div>
+
+<!-- ===== ERROR REPORTING ===== -->
 
 <script>
 window.addEventListener("error", function(event) {
@@ -162,5 +394,6 @@ window.addEventListener("unhandledrejection", function(event) {
 </script>
 
 <script type="module" src="./js/main.js"></script>
+
 </body>
 </html>
