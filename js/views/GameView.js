@@ -288,38 +288,43 @@ export default class GameView {
     }
   }
 
-  addBuildingWall(
+  
+addBuildingWall(
+  x,
+  y,
+  z,
+  width,
+  height,
+  depth,
+  material
+) {
+  const wall = this.addBox(
+    this.scene,
     x,
     y,
     z,
     width,
     height,
     depth,
-    material
-  ) {
-    const wall = this.addBox(
-      this.scene,
-      x,
-      y,
-      z,
+    material,
+    false
+  );
+
+  this.buildings.push({
+    position: wall.position,
+    userData: {
       width,
       height,
       depth,
-      material,
-      false
-    );
+      bottom: y - height / 2,
+      top: y + height / 2,
+      solid: true
+    }
+  });
 
-    this.buildings.push({
-      position: wall.position,
-      userData: {
-        width,
-        depth,
-        solid: true
-      }
-    });
-
-    return wall;
-  }
+  return wall;
+}
+  
 
   createEnterableBuilding(
     name,
