@@ -860,40 +860,30 @@ endHeight: height,
         undersideMat,
         false
       );
+// Structural steel edge beams.
+for (const side of [-1, 1]) {
+  // Left and right side beams.
+  this.addBox(
+    this.scene,
+    x + side * (width / 2 - 0.22),
+    y + 0.08,
+    z,
+    0.38, 0.9, depth,
+    steel,
+    true
+  );
 
-      // Structural steel edge beams.
-      for (const side of [-1, 1]) {
-        this.addBox(
-  this.scene,
-  x,
-  y + 0.08,
-  z + side * (depth / 2 - 0.22),
-  width, 0.9, 0.38,
-  steel,
-  true
-);
-
-        this.addBox(
-          this.scene,
-          x,
-          y + 0.08,
-          z + side * (depth / 2 - 0.22),
-          width, 0.9, 0.38,
-          steel,
-          true
-        );
-
-        // Safety edge strips.
-        this.addBox(
-          this.scene,
-          x + side * (width / 2 - 0.5),
-          y + 0.56,
-          z,
-          0.12, 0.07, depth - 1,
-          yellow,
-          false
-        );
-      }
+  // Safety edge strips.
+  this.addBox(
+    this.scene,
+    x + side * (width / 2 - 0.5),
+    y + 0.56,
+    z,
+    0.12, 0.07, depth - 1,
+    yellow,
+    false
+  );
+}
 
       // Walkable surface.
       this.floorZones.push({
