@@ -1239,7 +1239,7 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createEnterableBuilding(
       "RIGHT BUILDING",
       13,
-      -28,
+      -28,g
       0xd99b32
     );
 
@@ -1256,7 +1256,36 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createArenaLights();
   }
 
+  createObstacles() {
+    const steel = this.mat(0x465156, 0.45, 0.7);
+    const concrete = this.mat(0x626a6b, 0.9);
 
+    const addObstacle = (
+      x, z, width, depth, height, material
+    ) => {
+      this.addBox(
+        this.scene,
+        x,
+        height / 2,
+        z,
+        width,
+        height,
+        depth,
+        material,
+        true
+      );
+    };
+
+    for (const side of [-1, 1]) {
+      addObstacle(side * 25, 0, 4, 4, 2.2, steel);
+      addObstacle(side * 49, 0, 5, 3, 1.8, concrete);
+      addObstacle(side * 36, 39, 4, 4, 2.2, steel);
+      addObstacle(side * 36, -43, 4, 4, 2.2, steel);
+    }
+
+    addObstacle(0, 27, 7, 3, 1.8, concrete);
+    addObstacle(0, -27, 7, 3, 1.8, concrete);
+  }
   
   resetWorld() {
     if (!this.scene) return;
@@ -1275,7 +1304,7 @@ makeRamp(0, -31, -39, 6.325, 7);
 
     this.enemies = [];
     this.obstacles = [];
-    this.floorZones = [];
+    this.floorZones = []
 
     this.createCity();
     this.createEnemies();
