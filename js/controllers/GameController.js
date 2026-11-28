@@ -1301,9 +1301,6 @@ this.createPickups();
   }
 
   
-  
-  updateObstacles() {
-  
 updateObstacles() {
   const playerFeet = this.player.y - 1.7;
 
