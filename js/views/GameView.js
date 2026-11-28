@@ -1256,8 +1256,7 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createArenaLights();
   }
 
-  createObstacles() {
-    this.obstacles = [];
+  createObstacles() 
 
     const steel = this.mat(0x465156, 0.45, 0.7);
     const concrete = this.mat(0x626a6b, 0.9);
@@ -1271,19 +1270,18 @@ makeRamp(0, -31, -39, 6.325, 7);
       material
     ) => {
       const mesh = this.addBox(
-        this.scene,
-        x,
-        height / 2,
-        z,
-        width,
-        height,
-        depth,
-        material,
-        true
-      );
+  this.scene,
+  x,
+  height / 2,
+  z,
+  width,
+  height,
+  depth,
+  material,
+  true
+);
 
-      this.obstacles.push(mesh);
-    };
+this.obstacles.push(mesh);
 
     // Symmetrical industrial cover.
     for (const side of [-1, 1]) {
