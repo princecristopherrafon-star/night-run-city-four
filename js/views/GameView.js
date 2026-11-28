@@ -864,14 +864,14 @@ endHeight: height,
       // Structural steel edge beams.
       for (const side of [-1, 1]) {
         this.addBox(
-          this.scene,
-          x + side * (width / 2 - 0.22),
-          y + 0.08,
-          z,
-          0.38, 0.9, depth,
-          steel,
-          true
-        );
+  this.scene,
+  x,
+  y + 0.08,
+  z + side * (depth / 2 - 0.22),
+  width, 0.9, 0.38,
+  steel,
+  true
+);
 
         this.addBox(
           this.scene,
