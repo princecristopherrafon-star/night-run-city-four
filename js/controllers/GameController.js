@@ -534,10 +534,10 @@ export default class GameController {
       light.position.y = 1.1;
       group.add(light);
       
-      // Glow light
-      const light = new THREE.PointLight(color, 0.8, 6);
-      light.position.y = 1.1;
-      group.add(light);
+      // Weapon or ammo color glow
+const colorLight = new THREE.PointLight(color, 0.8, 6);
+colorLight.position.y = 1.1;
+group.add(colorLight);
 
       group.position.set(x, 0, z);
       group.userData = {
