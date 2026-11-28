@@ -1162,35 +1162,11 @@ makeRamp(0, -31, -39, 6.325, 7);
     }
   }
 
+  
   createArenaLights() {
     const THREE = this.THREE;
 
-    // Neutral industrial daylight.
-    const ambient = new THREE.HemisphereLight(
-      0xcbd5d8,
-      0x343b3d,
-      1.15
-    );
-
-    this.scene.add(ambient);
-
-    const sun = new THREE.DirectionalLight(
-      0xffe3bd,
-      2.1
-    );
-
-    sun.position.set(-35, 65, 30);
-    sun.castShadow = true;
-
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -90;
-    sun.shadow.camera.right = 90;
-    sun.shadow.camera.top = 90;
-    sun.shadow.camera.bottom = -90;
-
-    this.scene.add(sun);
-
-    // Subtle amber industrial lights.
+    // Warm amber lights over the elevated combat platforms.
     for (const side of [-1, 1]) {
       const light = new THREE.PointLight(
         0xffbd68,
@@ -1211,7 +1187,7 @@ makeRamp(0, -31, -39, 6.325, 7);
       this.scene.add(rearLight);
     }
 
-    // Central arena visibility.
+    // Soft central battlefield illumination.
     const centerLight = new THREE.PointLight(
       0xe4e8e7,
       0.8,
@@ -1221,6 +1197,7 @@ makeRamp(0, -31, -39, 6.325, 7);
     centerLight.position.set(0, 17, 0);
     this.scene.add(centerLight);
   }
+  
 
   createCity() {
     this.floorZones = [];
