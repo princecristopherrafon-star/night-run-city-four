@@ -822,11 +822,11 @@ export default class GameController {
       pickup.rotation.y += dt * 1.1;
 
       pickup.position.y =
-        0.08 +
-        Math.sin(
-          performance.now() * 0.003 +
-          pickup.position.x
-        ) * 0.08;
+  0.55 +
+  Math.sin(
+    performance.now() * 0.0025 +
+    pickup.position.x
+  ) * 0.16;
     }
     }
     resetGame() {
