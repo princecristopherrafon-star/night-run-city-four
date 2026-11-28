@@ -1239,7 +1239,7 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createEnterableBuilding(
       "RIGHT BUILDING",
       13,
-      -28,g
+      -28,
       0xd99b32
     );
 
