@@ -855,6 +855,13 @@ group.add(colorLight);
 
     this.view.resetWorld();
 
+// Remove references to pickups from the previous world.
+this.pickupObjects = [];
+this.nearbyPickup = null;
+
+// Recreate all weapons and ammo in the new world.
+this.createPickups();
+
     this.currentWeapon = null;
     this.weapons = {};
     this.shootHeld = false;
