@@ -965,7 +965,7 @@ endHeight: height,
     // Bridge connecting the left and right platforms.
     this.addBox(
       this.scene,
-      0, 5.15, -2,
+      0, 5.05, -2,
       38, 0.55, 7,
       steel,
       false
@@ -976,13 +976,13 @@ endHeight: height,
       maxX: 18.5,
       minZ: -5.2,
       maxZ: 1.2,
-      height: 5.425
+      height: 5.325
     });
 
     // Rear bridge connecting the command platform.
     this.addBox(
       this.scene,
-      0, 8.15, 23,
+      0, 8.05, 23,
       8, 0.55, 12,
       steel,
       false
@@ -992,9 +992,8 @@ endHeight: height,
       minX: -3.7,
       maxX: 3.7,
       minZ: 17.5,
-      maxZ: 28.5,
-      height: 8.425
-    });
+      maxZ: 28.5
+    });height: 8.325
 
     // Ramp system with matching floor heights.
     const makeRamp = (
