@@ -5,14 +5,12 @@ export default class Player {
   }
 
   reset() {
-    
     this.x = 0;
     this.z = 8;
 
-    // Camera height above the current floor
+    // Camera height above the current floor.
     this.y = 1.7;
     this.groundY = 0;
-    
 
     this.velocityY = 0;
 
@@ -154,29 +152,15 @@ export default class Player {
       this.velocity.z = 0;
     }
 
-    
     // DETECT CURRENT FLOOR OR RAMP HEIGHT
     let targetGroundY = this.groundY;
 
-    const grounded =
-      this.y - 1.7 <= this.groundY + 0.06 &&
-      this.velocityY <= 0;
-
-    if (
-      grounded &&
-      typeof getGroundHeight === "function"
-    ) {
+    if (typeof getGroundHeight === "function") {
       const detectedHeight = getGroundHeight(
         this.x,
         this.z,
         this.groundY
       );
-
-      if (Number.isFinite(detectedHeight)) {
-        targetGroundY = detectedHeight;
-      }
-    }
-    
 
       if (Number.isFinite(detectedHeight)) {
         targetGroundY = detectedHeight;
