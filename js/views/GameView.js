@@ -109,7 +109,7 @@ export default class GameView {
     sunlight.shadow.bias = -0.00015;
 
     this.scene.add(sunlight);
-
+    this.baseSceneChildren = new Set(this.scene.children);
     this.createCity();
     this.createEnemies();
     this.createObstacles();
