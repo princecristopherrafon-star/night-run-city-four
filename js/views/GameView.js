@@ -988,12 +988,13 @@ endHeight: height,
       false
     );
 
-    this.floorZones.push({
+        this.floorZones.push({
       minX: -3.7,
       maxX: 3.7,
       minZ: 17.5,
-      maxZ: 28.5
-    });height: 8.325
+      maxZ: 28.5,
+      height: 8.325
+    });
 
     // Ramp system with matching floor heights.
     const makeRamp = (
