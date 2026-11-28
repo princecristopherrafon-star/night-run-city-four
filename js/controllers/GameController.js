@@ -516,16 +516,24 @@ export default class GameController {
         }
       }
 
-      // Neon pickup ring
+      
+      // Tactical amber pickup ring
       const glow = new THREE.Mesh(
         new THREE.TorusGeometry(0.82, 0.055, 6, 20),
-        new THREE.MeshBasicMaterial({ color })
+        new THREE.MeshBasicMaterial({
+          color: 0xffa52f
+        })
       );
 
       glow.rotation.x = Math.PI / 2;
       glow.position.y = 0.08;
       group.add(glow);
 
+      // Warm tactical highlight
+      const light = new THREE.PointLight(0xffa52f, 1.1, 7);
+      light.position.y = 1.1;
+      group.add(light);
+      
       // Glow light
       const light = new THREE.PointLight(color, 0.8, 6);
       light.position.y = 1.1;
