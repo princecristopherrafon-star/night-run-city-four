@@ -1064,17 +1064,25 @@ makeRamp(0, -31, -39, 6.325, 7);
     
           }
   
+  
   createArenaCover() {
     const concrete = this.mat(0x555e60, 0.85);
     const darkConcrete = this.mat(0x353e42, 0.9);
     const yellow = this.mat(0xd99b32, 0.55);
     const steel = this.mat(0x424b50, 0.5, 0.65);
 
-    const cover = (x, z, width, depth, height = 1.65) => {
+    const cover = (
+      x,
+      z,
+      width,
+      depth,
+      height = 1.65,
+      baseY = 0
+    ) => {
       this.addBox(
         this.scene,
         x,
-        height / 2,
+        baseY + height / 2,
         z,
         width,
         height,
@@ -1086,7 +1094,7 @@ makeRamp(0, -31, -39, 6.325, 7);
       this.addBox(
         this.scene,
         x,
-        height + 0.04,
+        baseY + height + 0.04,
         z,
         width + 0.12,
         0.12,
@@ -1098,7 +1106,7 @@ makeRamp(0, -31, -39, 6.325, 7);
       this.addBox(
         this.scene,
         x,
-        height + 0.12,
+        baseY + height + 0.12,
         z,
         width * 0.65,
         0.055,
@@ -1118,21 +1126,21 @@ makeRamp(0, -31, -39, 6.325, 7);
       cover(side * 43, -18, 3, 7, 1.8);
       cover(side * 43, 18, 3, 7, 1.8);
 
-      // Elevated platform cover.
-      cover(side * 30, -2, 3.2, 2, 1.25);
+      // Elevated side-platform cover.
+      cover(side * 30, -2, 3.2, 2, 1.25, 5.325);
     }
 
     // Central objective cover.
     cover(0, 12, 8, 2.5, 1.8);
     cover(0, -12, 8, 2.5, 1.8);
 
-    // Rear command-area cover.
-    cover(-7, 35, 2.2, 5, 1.35);
-    cover(7, 35, 2.2, 5, 1.35);
+    // Rear elevated command platform.
+    cover(-7, 35, 2.2, 5, 1.35, 8.325);
+    cover(7, 35, 2.2, 5, 1.35, 8.325);
 
-    // Front overwatch cover.
-    cover(-10, -47, 2.2, 5, 1.3);
-    cover(10, -47, 2.2, 5, 1.3);
+    // Front elevated overwatch platform.
+    cover(-10, -47, 2.2, 5, 1.3, 6.325);
+    cover(10, -47, 2.2, 5, 1.3, 6.325);
 
     // Industrial crates.
     for (const side of [-1, 1]) {
@@ -1161,7 +1169,7 @@ makeRamp(0, -31, -39, 6.325, 7);
       );
     }
   }
-
+  
   
   createArenaLights() {
     const THREE = this.THREE;
