@@ -3,22 +3,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-  >
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#080b12">
   <meta name="description" content="NIGHT RUN CITY FOUR — survive the night.">
   <title>NIGHT RUN CITY FOUR</title>
-
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./css/style.css">
 </head>
-
 <body>
-  <div id="game-container"></div>
+  <div id="game-container">
+    <div id="game" style="position:absolute;inset:0"></div>
+  </div>
 
-  <!-- MAIN LOBBY -->
   <section id="menu" class="screen lobby-screen">
     <div class="lobby-background"></div>
     <div class="lobby-content">
@@ -27,23 +23,13 @@
         <h1>NIGHT RUN <span>CITY FOUR</span></h1>
         <p class="brand-subtitle">SURVIVE THE NIGHT</p>
       </div>
-
       <div class="lobby-panel">
         <p class="panel-label">MISSION STATUS</p>
         <h2>THE NIGHT IS NOT OVER</h2>
-        <p class="panel-description">
-          Explore the area, collect weapons, and survive as long as you can.
-        </p>
-
-        <button id="start" class="primary-button" type="button">
-          START GAME
-        </button>
-
-        <button id="musicBtn" class="secondary-button" type="button">
-          MUSIC ON
-        </button>
+        <p class="panel-description">Explore the area, collect weapons, and survive as long as you can.</p>
+        <button id="start" class="primary-button" type="button">START GAME</button>
+        <button id="musicBtn" class="secondary-button" type="button">MUSIC ON</button>
       </div>
-
       <div class="lobby-footer">
         <span>FIRST PERSON SURVIVAL</span>
         <span>VERSION 4</span>
@@ -51,27 +37,21 @@
     </div>
   </section>
 
-  <!-- GAME HUD -->
   <section id="hud" class="hud" style="display:none">
     <div class="hud-top">
       <div class="hud-card">
         <span class="hud-label">SURVIVAL TIME</span>
         <strong id="timer">00:00</strong>
       </div>
-
       <div class="hud-card health-card">
         <span class="hud-label">HEALTH</span>
         <strong><span id="health">100</span>%</strong>
       </div>
-
-      <button id="pauseBtn" class="hud-icon-button" type="button" aria-label="Pause">
-        ||
-      </button>
+      <button id="pauseBtn" class="hud-icon-button" type="button" aria-label="Pause">||</button>
     </div>
 
     <div class="crosshair" aria-hidden="true">
-      <span></span>
-      <span></span>
+      <span></span><span></span>
     </div>
 
     <div class="weapon-panel">
@@ -87,70 +67,42 @@
       <div id="joystick" class="joystick" aria-label="Movement joystick">
         <div id="joystickKnob" class="joystick-knob"></div>
       </div>
-
       <div class="action-controls">
-        <button id="jumpBtn" class="control-button jump-button" type="button">
-          JUMP
-        </button>
-
-        <button id="sprintBtn" class="control-button sprint-button" type="button">
-          RUN
-        </button>
-
-        <button id="pickupBtn" class="control-button pickup-button" type="button" style="display:none">
-          PICK UP
-        </button>
-
-        <button id="shootBtn" class="control-button shoot-button" type="button" style="display:none">
-          FIRE
-        </button>
+        <button id="jumpBtn" class="control-button jump-button" type="button">JUMP</button>
+        <button id="sprintBtn" class="control-button sprint-button" type="button">RUN</button>
+        <button id="pickupBtn" class="control-button pickup-button" type="button" style="display:none">PICK UP</button>
+        <button id="shootBtn" class="control-button shoot-button" type="button" style="display:none">FIRE</button>
       </div>
     </div>
   </section>
 
-  <!-- PAUSE SCREEN -->
   <section id="pauseScreen" class="screen overlay-screen" style="display:none">
     <div class="overlay-panel">
       <span class="panel-label">MISSION PAUSED</span>
       <h2>TAKE A BREATHER</h2>
       <p>Your survival run is waiting.</p>
-
-      <button id="resumeBtn" class="primary-button" type="button">
-        RESUME
-      </button>
-
-      <button id="restartBtn" class="secondary-button" type="button">
-        RESTART
-      </button>
+      <button id="resumeBtn" class="primary-button" type="button">RESUME</button>
+      <button id="restartBtn" class="secondary-button" type="button">RESTART</button>
     </div>
   </section>
 
-  <!-- GAME OVER SCREEN -->
   <section id="gameOverScreen" class="screen overlay-screen" style="display:none">
     <div class="overlay-panel">
       <span class="panel-label">MISSION COMPLETE</span>
       <h2>YOU WERE ELIMINATED</h2>
-
       <div class="result-row">
         <span>SURVIVAL TIME</span>
         <strong id="finalTime">00:00</strong>
       </div>
-
       <div class="result-row">
         <span>BEST TIME</span>
         <strong id="bestTime">00:00</strong>
       </div>
-
-      <button id="restartBtn" class="primary-button" type="button">
-        PLAY AGAIN
-      </button>
+      <button id="playAgainBtn" class="primary-button" type="button">PLAY AGAIN</button>
     </div>
   </section>
 
-  <!-- NOTIFICATIONS -->
   <div id="toast" class="toast"></div>
-
   <script type="module" src="./js/main.js"></script>
 </body>
-  </html>
-  
+</html>
