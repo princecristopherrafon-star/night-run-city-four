@@ -627,6 +627,7 @@ group.add(colorLight);
     if (!weapon) return;
 
     this.currentWeapon = weapon;
+    this.view.createFirstPersonWeapon(type);
 
     this.updateWeaponHud();
     this.toast(type.toUpperCase() + " EQUIPPED");
@@ -647,6 +648,7 @@ group.add(colorLight);
       }
 
       this.currentWeapon = this.weapons[data.type];
+      this.view.createFirstPersonWeapon(data.type);
 
       this.toast(data.label + " EQUIPPED");
       this.sound(620, 0.12, 0.13, "square");
@@ -961,6 +963,7 @@ this.createPickups();
 
     this.currentWeapon = null;
     this.weapons = {};
+      this.view.createFirstPersonWeapon(null);
     this.shootHeld = false;
     this.fireCooldown = 0;
 
