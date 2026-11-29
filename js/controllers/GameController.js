@@ -642,8 +642,11 @@ group.add(colorLight);
     const data = pickup.userData;
 
     if (data.kind === "weapon") {
-      this.currentWeapon = new Weapon(data.type);
-      this.weapons[data.type] = this.currentWeapon;
+      if (!this.weapons[data.type]) {
+        this.weapons[data.type] = new Weapon(data.type);
+      }
+
+      this.currentWeapon = this.weapons[data.type];
 
       this.toast(data.label + " EQUIPPED");
       this.sound(620, 0.12, 0.13, "square");
@@ -670,7 +673,7 @@ group.add(colorLight);
     this.updateWeaponHud();
     this.checkPickupRange();
   }
-
+  
   showMuzzleFlash() {
     const flash = this.$("weaponFlash");
     if (!flash) return;
