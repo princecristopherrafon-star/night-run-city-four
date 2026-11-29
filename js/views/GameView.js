@@ -1,4 +1,3 @@
-
 import Enemy from "../models/Enemy.js";
 
 function rand(min, max) {
@@ -259,6 +258,8 @@ export default class GameView {
           y + parentPosition.y,
           z + parentPosition.z
         ),
+        geometry,
+        scale: new THREE.Vector3(1, 1, 1),
         userData: {
           width,
           height,
@@ -269,6 +270,7 @@ export default class GameView {
         }
       };
 
+      mesh.userData.collider = collider;
       this.obstacles.push(collider);
     }
 
@@ -349,8 +351,7 @@ export default class GameView {
 
     return wall;
   }
-
-  createEnterableBuilding(
+    createEnterableBuilding(
     name,
     x,
     z,
@@ -391,15 +392,17 @@ export default class GameView {
     );
 
     for (const side of [-1, 1]) {
-      this.addBuildingWall(
-        x + side * (width / 2),
-        wallHeight / 2,
-        z,
-        thickness,
-        wallHeight,
-        depth,
-        concrete
-      );
+      for (const entranceSide of [-1, 1]) {
+        this.addBuildingWall(
+          x + side * (width / 2),
+          wallHeight / 2,
+          z + entranceSide * (depth / 4),
+          thickness,
+          wallHeight,
+          depth / 2 - 2.4,
+          concrete
+        );
+      }
     }
 
     const sideWidth = (width - doorway) / 2;
@@ -555,8 +558,8 @@ export default class GameView {
     const deck = this.mat(0x737c7e);
     const steel = this.mat(0x343d42, 0.45, 0.6);
 
-    for (const buildingX of [-13, 13]) {
-      const startZ = -5;
+    for (const buildingX of [-30, 30]) {
+      const startZ = -8.5;
       const endZ = -19;
       const height = 4.45;
       const length = startZ - endZ;
@@ -607,6 +610,29 @@ export default class GameView {
 
         rail.rotation.x = angle;
 
+        const collider = rail.userData.collider;
+        if (collider) {
+          const rotatedDepth =
+            Math.abs(Math.cos(angle)) * length +
+            Math.abs(Math.sin(angle)) * 1.16;
+          const rotatedHeight =
+            Math.abs(Math.cos(angle)) * 1.16 +
+            Math.abs(Math.sin(angle)) * length;
+
+          collider.userData.width = 0.24;
+          collider.userData.depth = rotatedDepth;
+          collider.userData.height = rotatedHeight;
+          collider.userData.bottom =
+            rail.position.y - rotatedHeight / 2;
+          collider.userData.top =
+            rail.position.y + rotatedHeight / 2;
+          collider.scale.set(
+            1,
+            rotatedHeight / 1.16,
+            rotatedDepth / length
+          );
+        }
+
         this.addTrim(
           this.scene,
           railX,
@@ -630,10 +656,17 @@ export default class GameView {
         steel,
         false
       );
-    }
-  }
 
-  createArenaFloor() {
+      this.floorZones.push({
+        minX: buildingX - 3.05,
+        maxX: buildingX + 3.05,
+        minZ: -21.05,
+        maxZ: -18.55,
+        height: 4.57
+      });
+    }
+        }
+    createArenaFloor() {
     const THREE = this.THREE;
 
     const groundMat = this.mat(0x555e61);
@@ -800,8 +833,8 @@ export default class GameView {
       maxZ: 75,
       height: 0
     });
-      }
-  
+  }
+
   createFloatingPlatforms() {
     const steel = this.mat(0x343d42, 0.42, 0.65);
     const deckMat = this.mat(0x737c7d);
@@ -936,8 +969,7 @@ export default class GameView {
       maxZ: 28.5,
       height: 8.325
     });
-
-    const makeRamp = (
+        const makeRamp = (
       x,
       startZ,
       endZ,
@@ -989,6 +1021,29 @@ export default class GameView {
 
         rail.rotation.x = angle;
 
+        const collider = rail.userData.collider;
+        if (collider) {
+          const rotatedDepth =
+            Math.abs(Math.cos(angle)) * length +
+            Math.abs(Math.sin(angle)) * 1.24;
+          const rotatedHeight =
+            Math.abs(Math.cos(angle)) * 1.24 +
+            Math.abs(Math.sin(angle)) * length;
+
+          collider.userData.width = 0.24;
+          collider.userData.depth = rotatedDepth;
+          collider.userData.height = rotatedHeight;
+          collider.userData.bottom =
+            rail.position.y - rotatedHeight / 2;
+          collider.userData.top =
+            rail.position.y + rotatedHeight / 2;
+          collider.scale.set(
+            1,
+            rotatedHeight / 1.24,
+            rotatedDepth / length
+          );
+        }
+
         this.addTrim(
           this.scene,
           railX,
@@ -1000,10 +1055,10 @@ export default class GameView {
       }
     };
 
-    makeRamp(-30, 22, -11, 5.325, 6);
-    makeRamp(30, 22, -11, 5.325, 6);
-    makeRamp(0, 52, 25, 8.325, 6);
-    makeRamp(0, -31, -39, 6.325, 7);
+    makeRamp(-30, 10, -4.5, 5.325, 6);
+    makeRamp(30, 10, -4.5, 5.325, 6);
+    makeRamp(0, 49, 27, 8.325, 6);
+    makeRamp(0, -25, -41, 6.325, 7);
   }
 
   createArenaCover() {
@@ -1128,9 +1183,8 @@ export default class GameView {
         this.scene.add(bulb);
       }
     }
-  }
-
-  createCity() {
+      }
+        createCity() {
     this.createArenaFloor();
 
     this.createEnterableBuilding(
@@ -1151,6 +1205,79 @@ export default class GameView {
     this.createFloatingPlatforms();
     this.createArenaCover();
     this.createArenaLights();
+
+    const landmarkMaterial = this.mat(0x182b35, 0.48, 0.55);
+    const landmarkAccent = new this.THREE.MeshBasicMaterial({
+      color: 0x36d9ef,
+      toneMapped: false
+    });
+
+    this.addBox(
+      this.scene,
+      0,
+      6.5,
+      0,
+      15,
+      13,
+      1.2,
+      landmarkMaterial,
+      true
+    );
+
+    this.addBox(
+      this.scene,
+      0,
+      10.5,
+      -0.66,
+      12,
+      1.1,
+      0.08,
+      landmarkAccent,
+      false
+    );
+
+    this.addBox(
+      this.scene,
+      0,
+      8.8,
+      -0.66,
+      8,
+      0.12,
+      0.08,
+      landmarkAccent,
+      false
+    );
+
+    this.landmarks.push({
+      name: "YUDIPARTMENT",
+      x: 0,
+      z: 0
+    });
+
+    const objectiveMaterial = [
+      new this.THREE.MeshBasicMaterial({ color: 0xffb33c, toneMapped: false }),
+      new this.THREE.MeshBasicMaterial({ color: 0x4bdcff, toneMapped: false }),
+      new this.THREE.MeshBasicMaterial({ color: 0xff5b70, toneMapped: false })
+    ];
+
+    const objectivePositions = [
+      { name: "A", x: -42, z: 0 },
+      { name: "B", x: 0, z: 24 },
+      { name: "C", x: 42, z: 0 }
+    ];
+
+    for (let i = 0; i < objectivePositions.length; i++) {
+      const point = objectivePositions[i];
+      const marker = new this.THREE.Mesh(
+        new this.THREE.CylinderGeometry(0.72, 0.9, 0.12, 8),
+        objectiveMaterial[i]
+      );
+
+      marker.position.set(point.x, 0.12, point.z);
+      marker.userData.objective = point.name;
+      this.scene.add(marker);
+      this.landmarks.push(point);
+    }
   }
 
   createObstacles() {
@@ -1373,9 +1500,8 @@ export default class GameView {
         0.1, 0.07, 0.08,
         gunDark
       );
-    }
-
-    group.position.set(0, -0.22, -0.42);
+        }
+        group.position.set(0, -0.22, -0.42);
     group.rotation.set(0, 0, 0);
 
     group.renderOrder = 10;
@@ -1424,18 +1550,64 @@ export default class GameView {
 
     this.enemies = [];
 
+    if (this.firstPersonWeapon && this.camera) {
+      this.camera.remove(this.firstPersonWeapon);
+      this.firstPersonWeapon.traverse(object => {
+        object.geometry?.dispose();
+
+        if (object.material) {
+          const materials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+          for (const material of materials) {
+            material.dispose?.();
+          }
+        }
+      });
+
+      this.firstPersonWeapon = null;
+    }
+
+    if (this.scene) {
+      const geometries = new Set();
+      const materials = new Set();
+
+      this.scene.traverse(object => {
+        if (object.geometry) geometries.add(object.geometry);
+
+        if (object.material) {
+          const list = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+          for (const material of list) {
+            if (material) materials.add(material);
+          }
+        }
+      });
+
+      for (const geometry of geometries) {
+        geometry.dispose?.();
+      }
+
+      for (const material of materials) {
+        material.dispose?.();
+      }
+    }
+
     if (this.renderer) {
       this.renderer.dispose();
       this.renderer.domElement.remove();
       this.renderer = null;
     }
 
-    for (const geometry of this.boxGeometries.values()) {
-      geometry.dispose();
-    }
-
     this.boxGeometries.clear();
+    this.obstacles = [];
+    this.buildings = [];
+    this.lamps = [];
+    this.pickups = [];
+    this.floorZones = [];
+    this.landmarks = [];
   }
-          }
-          
-        
+}
