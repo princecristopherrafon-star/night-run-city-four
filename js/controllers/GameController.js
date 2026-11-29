@@ -15,13 +15,16 @@ export default class GameController {
 
     this.maxHealth = 100;
     this.health = 100;
+
     this.damageCooldown = 0;
     this.fireCooldown = 0;
 
     this.joystick = { x: 0, y: 0 };
     this.joystickPointer = null;
+
     this.sprintHeld = false;
     this.shootHeld = false;
+
     this.keys = new Set();
 
     this.musicOn = true;
@@ -45,6 +48,10 @@ export default class GameController {
     this.$ = id => document.getElementById(id);
   }
 
+  // ==========================================
+  // INITIALIZATION
+  // ==========================================
+
   setClock(clock) {
     this.clock = clock;
   }
@@ -60,6 +67,7 @@ export default class GameController {
 
   toast(message) {
     const element = this.$("toast");
+
     if (!element) return;
 
     element.textContent = message;
@@ -77,6 +85,7 @@ export default class GameController {
 
     this.playing = false;
     this.paused = false;
+
     this.pauseAudio();
 
     const menu = this.$("menu");
@@ -88,15 +97,23 @@ export default class GameController {
     const message = error?.message || String(error);
 
     this.toast("START ERROR: " + message);
+
     alert("CS FIRE START ERROR:\n\n" + message);
   }
+
+  // ==========================================
+  // AUDIO COMPATIBILITY
+  // ==========================================
 
   makeAudio() {
     if (this.bgMusic) return;
 
-    this.bgMusic = new Audio("./assets/BG music.mp3");
+    this.bgMusic = new Audio(
+      encodeURI("./assets/BG music.mp3")
+    );
+
     this.bgMusic.loop = true;
-    this.bgMusic.volume = 0.8;
+    this.bgMusic.volume = 0.75;
     this.bgMusic.preload = "auto";
 
     const paths = [
@@ -107,10 +124,12 @@ export default class GameController {
     ];
 
     this.enemyAudio = paths.map(src => {
-      const audio = new Audio(src);
+      const audio = new Audio(encodeURI(src));
+
       audio.loop = true;
       audio.preload = "auto";
       audio.volume = 0;
+
       return audio;
     });
   }
@@ -127,10 +146,6 @@ export default class GameController {
       this.bgMusic.play().catch(() => {});
     } else {
       this.bgMusic.pause();
-    }
-
-    if (this.audioContext?.state === "suspended") {
-      this.audioContext.resume().catch(() => {});
     }
   }
 
@@ -155,10 +170,12 @@ export default class GameController {
         if (!AudioContextClass) return;
 
         this.audioContext = new AudioContextClass();
-        this.masterGain = this.audioContext.createGain();
+
+        this.masterGain =
+          this.audioContext.createGain();
 
         this.masterGain.gain.value =
-          this.musicOn ? 0.12 : 0;
+          this.musicOn ? 0.8 : 0;
 
         this.masterGain.connect(
           this.audioContext.destination
@@ -174,20 +191,24 @@ export default class GameController {
           this.audioContext.createGain();
 
         this.droneOsc.type = "sawtooth";
-        this.droneOsc.frequency.value = 43;
+        this.droneOsc.frequency.value = 42;
 
         filter.type = "lowpass";
-        filter.frequency.value = 110;
+        filter.frequency.value = 100;
 
-        gain.gain.value = 0.1;
+        gain.gain.value = 0.025;
 
         this.droneOsc.connect(filter);
         filter.connect(gain);
         gain.connect(this.masterGain);
 
         this.droneOsc.start();
+
       } catch (error) {
-        console.warn("Audio initialization failed:", error);
+        console.warn(
+          "CS FIRE audio initialization failed:",
+          error
+        );
       }
     }
 
@@ -195,15 +216,14 @@ export default class GameController {
       this.audioContext.resume().catch(() => {});
     }
 
-    // Lobby music must never continue into gameplay.
     this.bgMusic?.pause();
   }
 
   sound(
-    frequency = 120,
-    duration = 0.12,
-    volume = 0.12,
-    type = "sine"
+    frequency = 180,
+    duration = 0.14,
+    volume = 0.35,
+    type = "sawtooth"
   ) {
     if (
       !this.audioContext ||
@@ -222,22 +242,46 @@ export default class GameController {
 
       const now = this.audioContext.currentTime;
 
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(frequency, now);
+      const safeDuration = Math.max(
+        0.04,
+        Math.min(duration, 1)
+      );
 
-      gain.gain.setValueAtTime(volume, now);
+      oscillator.type = type;
+
+      oscillator.frequency.setValueAtTime(
+        Math.max(30, frequency),
+        now
+      );
+
+      oscillator.frequency.exponentialRampToValueAtTime(
+        Math.max(30, frequency * 0.45),
+        now + safeDuration
+      );
+
+      gain.gain.setValueAtTime(
+        Math.max(0.001, volume),
+        now
+      );
+
       gain.gain.exponentialRampToValueAtTime(
         0.001,
-        now + duration
+        now + safeDuration
       );
 
       oscillator.connect(gain);
       gain.connect(this.masterGain);
 
       oscillator.start(now);
-      oscillator.stop(now + duration);
+      oscillator.stop(now + safeDuration);
+
+      oscillator.addEventListener("ended", () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      }, { once: true });
+
     } catch (error) {
-      console.warn("Sound effect failed:", error);
+      console.warn("CS FIRE sound failed:", error);
     }
   }
 
@@ -250,8 +294,12 @@ export default class GameController {
       return;
     }
 
+    const nearest = Number.isFinite(distance)
+      ? distance
+      : 50;
+
     const danger = this.THREE.MathUtils.clamp(
-      1 - distance / 35,
+      1 - nearest / 35,
       0,
       1
     );
@@ -259,21 +307,22 @@ export default class GameController {
     const now = this.audioContext.currentTime;
 
     this.droneOsc.frequency.setTargetAtTime(
-      43 + danger * 35,
+      42 + danger * 45,
       now,
       0.2
     );
 
     this.masterGain.gain.setTargetAtTime(
-      this.musicOn ? 0.12 : 0,
+      this.musicOn ? 0.8 : 0,
       now,
-      0.15
+      0.12
     );
   }
 
   updateEnemySounds() {
     this.view.enemies.forEach((enemy, index) => {
       const audio = this.enemyAudio[index];
+
       if (!audio) return;
 
       if (
@@ -302,12 +351,18 @@ export default class GameController {
       audio.volume = volume;
 
       if (volume > 0.015) {
-        if (audio.paused) audio.play().catch(() => {});
+        if (audio.paused) {
+          audio.play().catch(() => {});
+        }
       } else {
         audio.pause();
       }
     });
   }
+
+  // ==========================================
+  // HEALTH HUD
+  // ==========================================
 
   updateHealthHud() {
     const element = this.$("health");
@@ -318,6 +373,10 @@ export default class GameController {
       );
     }
   }
+
+  // ==========================================
+  // WEAPON HUD
+  // ==========================================
 
   updateWeaponHud() {
     const name = this.$("weaponName");
@@ -331,9 +390,15 @@ export default class GameController {
     }
 
     if (ammo) {
-      ammo.textContent = this.currentWeapon
-        ? "AMMO " + this.currentWeapon.ammo
-        : "AMMO --";
+      if (this.currentWeapon) {
+        ammo.textContent =
+          "AMMO " +
+          this.currentWeapon.ammo +
+          " / " +
+          this.currentWeapon.reserveAmmo;
+      } else {
+        ammo.textContent = "AMMO --";
+      }
     }
 
     if (shoot) {
@@ -346,12 +411,18 @@ export default class GameController {
 
   renderWeaponInventory() {
     const inventory = this.$("weaponInventory");
+
     if (!inventory) return;
 
     inventory.innerHTML = "";
 
-    for (const type of ["pistol", "rifle", "shotgun"]) {
+    for (const type of [
+      "pistol",
+      "rifle",
+      "shotgun"
+    ]) {
       const weapon = this.weapons[type];
+
       if (!weapon) continue;
 
       const button = document.createElement("button");
@@ -364,7 +435,11 @@ export default class GameController {
       }
 
       button.textContent =
-        type.toUpperCase() + " · " + weapon.ammo;
+        type.toUpperCase() +
+        " · " +
+        weapon.ammo +
+        "/" +
+        weapon.reserveAmmo;
 
       button.addEventListener("click", () => {
         if (this.playing && !this.paused) {
@@ -376,23 +451,37 @@ export default class GameController {
     }
   }
 
+  // ==========================================
+  // WEAPON SWITCHING
+  // ==========================================
+
   switchWeapon(type) {
     const weapon = this.weapons[type];
+
     if (!weapon) return;
+
+    if (this.currentWeapon === weapon) return;
 
     this.currentWeapon = weapon;
     this.fireCooldown = 0;
 
     this.view.createFirstPersonWeapon(type);
+
     this.updateWeaponHud();
 
     this.toast(type.toUpperCase() + " EQUIPPED");
+
     this.sound(620, 0.1, 0.1, "square");
   }
+
+  // ==========================================
+  // PICKUP CREATION
+  // ==========================================
 
   createPickups() {
     for (const object of this.pickupObjects) {
       this.view.scene.remove(object);
+
       object.geometry?.dispose();
       object.material?.dispose();
     }
@@ -402,11 +491,36 @@ export default class GameController {
     const THREE = this.THREE;
 
     const definitions = [
-      { type: "pistol", x: -8, z: 8, color: 0x55aaff },
-      { type: "rifle", x: 25, z: 8, color: 0xffaa33 },
-      { type: "shotgun", x: -25, z: -8, color: 0xff5555 },
-      { type: "ammo", x: 8, z: -8, color: 0x55ff99 },
-      { type: "ammo", x: 0, z: 35, color: 0x55ff99 }
+      {
+        type: "pistol",
+        x: -8,
+        z: 8,
+        color: 0x55aaff
+      },
+      {
+        type: "rifle",
+        x: 25,
+        z: 8,
+        color: 0xffaa33
+      },
+      {
+        type: "shotgun",
+        x: -25,
+        z: -8,
+        color: 0xff5555
+      },
+      {
+        type: "ammo",
+        x: 8,
+        z: -8,
+        color: 0x55ff99
+      },
+      {
+        type: "ammo",
+        x: 0,
+        z: 35,
+        color: 0x55ff99
+      }
     ];
 
     for (const item of definitions) {
@@ -416,17 +530,22 @@ export default class GameController {
         item.type === "ammo" ? 0.6 : 0.9
       );
 
-      const material = new THREE.MeshStandardMaterial({
-        color: item.color,
-        roughness: 0.5,
-        metalness: 0.25,
-        emissive: item.color,
-        emissiveIntensity: 0.15
-      });
+      const material =
+        new THREE.MeshStandardMaterial({
+          color: item.color,
+          roughness: 0.5,
+          metalness: 0.25,
+          emissive: item.color,
+          emissiveIntensity: 0.15
+        });
 
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh = new THREE.Mesh(
+        geometry,
+        material
+      );
 
       mesh.position.set(item.x, 0.45, item.z);
+
       mesh.castShadow = false;
       mesh.receiveShadow = false;
 
@@ -434,6 +553,7 @@ export default class GameController {
       mesh.userData.collected = false;
 
       this.view.scene.add(mesh);
+
       this.pickupObjects.push(mesh);
     }
   }
@@ -442,6 +562,7 @@ export default class GameController {
     if (!object) return;
 
     this.view.scene.remove(object);
+
     object.geometry?.dispose();
     object.material?.dispose();
 
@@ -450,34 +571,69 @@ export default class GameController {
     );
   }
 
+  // ==========================================
+  // PICKUP COLLECTION
+  // ==========================================
+
   collectPickup(object) {
-    if (!object || object.userData.collected) return;
+    if (!object || object.userData.collected) {
+      return;
+    }
 
     const type = object.userData.pickupType;
+
     object.userData.collected = true;
 
     if (type === "ammo") {
-      if (this.currentWeapon) {
-        this.currentWeapon.addAmmo(30);
-        this.toast("AMMO +30");
-      } else {
+      if (!this.currentWeapon) {
         this.toast("PICK UP A WEAPON FIRST");
+
+        object.userData.collected = false;
+        return;
+      }
+
+      const added = this.currentWeapon.addAmmo(30);
+
+      if (added > 0) {
+        this.toast("RESERVE AMMO +" + added);
+      } else {
+        this.toast("RESERVE AMMO FULL");
       }
 
       this.removePickup(object);
+
       this.updateWeaponHud();
+
       this.sound(700, 0.1, 0.1);
+
+      return;
+    }
+
+    if (!Weapon.isValidType(type)) {
+      this.removePickup(object);
       return;
     }
 
     if (!this.weapons[type]) {
       this.weapons[type] = new Weapon(type);
     } else {
-      this.weapons[type].addAmmo(30);
+      const added = this.weapons[type].addAmmo(30);
+
+      if (added > 0) {
+        this.toast(
+          type.toUpperCase() + " AMMO +" + added
+        );
+      } else {
+        this.toast("RESERVE AMMO FULL");
+      }
     }
 
     this.switchWeapon(type);
+
     this.removePickup(object);
+
+    this.updateWeaponHud();
+
     this.sound(800, 0.12, 0.12);
   }
 
@@ -520,6 +676,7 @@ export default class GameController {
     }
 
     this.collectPickup(this.nearbyPickup);
+
     this.nearbyPickup = null;
   }
 
@@ -530,19 +687,32 @@ export default class GameController {
       if (object.userData.collected) continue;
 
       object.rotation.y += 0.012;
+
       object.position.y =
-        0.45 + Math.sin(time * 2 + object.position.x) * 0.08;
+        0.45 +
+        Math.sin(
+          time * 2 + object.position.x
+        ) * 0.08;
     }
 
     this.findNearbyPickup();
   }
-    getWeaponDirection() {
+
+  // ==========================================
+  // WEAPON AIMING
+  // ==========================================
+
+  getWeaponDirection() {
     const direction = new this.THREE.Vector3();
 
     this.view.camera.getWorldDirection(direction);
 
     return direction.normalize();
   }
+
+  // ==========================================
+  // SHOOTING SYSTEM
+  // ==========================================
 
   shoot() {
     if (
@@ -557,12 +727,22 @@ export default class GameController {
 
     const weapon = this.currentWeapon;
 
+    // IMPORTANT:
+    // Always update HUD when ammunition is empty.
     if (!weapon.consume(1)) {
+      this.updateWeaponHud();
+
       this.toast("OUT OF AMMO");
+
       this.fireCooldown = 0.25;
+
       this.sound(100, 0.08, 0.08);
+
       return;
     }
+
+    // Update immediately after successful consumption.
+    this.updateWeaponHud();
 
     this.fireCooldown = weapon.fireRate;
 
@@ -580,9 +760,9 @@ export default class GameController {
       }
 
       enemy.group.traverse(child => {
-        // Enemies in this game use THREE.Sprite portraits.
         if (child.isMesh || child.isSprite) {
           targets.push(child);
+
           enemyLookup.set(child, enemy);
         }
       });
@@ -590,16 +770,24 @@ export default class GameController {
 
     const pelletCount = weapon.pellets || 1;
     const spread = weapon.spread || 0;
+
     const baseDirection = this.getWeaponDirection();
+
     const hitEnemies = new Map();
 
     for (let i = 0; i < pelletCount; i++) {
       const direction = baseDirection.clone();
 
       if (spread > 0) {
-        direction.x += (Math.random() - 0.5) * spread;
-        direction.y += (Math.random() - 0.5) * spread;
-        direction.z += (Math.random() - 0.5) * spread;
+        direction.x +=
+          (Math.random() - 0.5) * spread;
+
+        direction.y +=
+          (Math.random() - 0.5) * spread;
+
+        direction.z +=
+          (Math.random() - 0.5) * spread;
+
         direction.normalize();
       }
 
@@ -622,6 +810,7 @@ export default class GameController {
 
       while (node && !enemy) {
         enemy = enemyLookup.get(node) || null;
+
         node = node.parent;
       }
 
@@ -639,7 +828,10 @@ export default class GameController {
       if (!enemy.active) continue;
 
       enemy.health -= damage;
-      enemy.hitReaction?.(Math.min(2, damage / 25));
+
+      enemy.hitReaction?.(
+        Math.min(2, damage / 25)
+      );
 
       if (enemy.health <= 0) {
         enemy.health = 0;
@@ -649,11 +841,14 @@ export default class GameController {
           enemy.group.visible = false;
         }
 
-        this.score.kills = (this.score.kills || 0) + 1;
+        this.score.kills =
+          (this.score.kills || 0) + 1;
+
         eliminated++;
       }
     }
 
+    // Refresh all ammo displays after firing.
     this.updateWeaponHud();
 
     if (eliminated > 0) {
@@ -674,23 +869,53 @@ export default class GameController {
     );
   }
 
+  // ==========================================
+  // RELOAD SYSTEM
+  // ==========================================
+
   reload() {
-    if (!this.currentWeapon) return;
+    if (
+      !this.playing ||
+      this.paused ||
+      !this.currentWeapon
+    ) {
+      return;
+    }
 
     const weapon = this.currentWeapon;
 
-    if (weapon.ammo >= weapon.magazine) {
+    if (weapon.full) {
       this.toast("MAGAZINE FULL");
       return;
     }
 
-    // Weapon.js has no reserve-ammo system.
-    weapon.refill();
+    if (weapon.reserveEmpty) {
+      this.toast("NO RESERVE AMMO");
+      return;
+    }
+
+    const transferred = weapon.reload();
+
+    if (transferred <= 0) {
+      this.updateWeaponHud();
+
+      this.toast("RELOAD FAILED");
+
+      return;
+    }
+
+    this.fireCooldown = 0;
 
     this.updateWeaponHud();
-    this.toast("RELOADED");
+
+    this.toast("RELOADED +" + transferred);
+
     this.sound(420, 0.15, 0.1);
   }
+
+  // ==========================================
+  // PLAYER DAMAGE
+  // ==========================================
 
   damagePlayer(amount = 10) {
     if (
@@ -727,6 +952,9 @@ export default class GameController {
       this.endGame();
     }
   }
+  // ==========================================
+  // COLLISION SYSTEM
+  // ==========================================
 
   resolveCollision() {
     const radius = 0.45;
@@ -740,7 +968,10 @@ export default class GameController {
     ];
 
     for (const obstacle of obstacles) {
-      if (!obstacle?.position || !obstacle.userData) {
+      if (
+        !obstacle?.position ||
+        !obstacle.userData
+      ) {
         continue;
       }
 
@@ -758,14 +989,24 @@ export default class GameController {
         continue;
       }
 
-      // GameView stores full width/depth, not half sizes.
-      const halfWidth = (data.width || 0) / 2;
-      const halfDepth = (data.depth || 0) / 2;
+      const halfWidth =
+        (data.width || 0) / 2;
 
-      if (halfWidth <= 0 || halfDepth <= 0) continue;
+      const halfDepth =
+        (data.depth || 0) / 2;
 
-      const dx = this.player.x - obstacle.position.x;
-      const dz = this.player.z - obstacle.position.z;
+      if (
+        halfWidth <= 0 ||
+        halfDepth <= 0
+      ) {
+        continue;
+      }
+
+      const dx =
+        this.player.x - obstacle.position.x;
+
+      const dz =
+        this.player.z - obstacle.position.z;
 
       if (
         Math.abs(dx) >= halfWidth + radius ||
@@ -781,14 +1022,23 @@ export default class GameController {
         halfDepth + radius - Math.abs(dz);
 
       if (overlapX < overlapZ) {
-        this.player.x += Math.sign(dx || 1) * overlapX;
+        this.player.x +=
+          Math.sign(dx || 1) * overlapX;
+
         this.player.velocity.x = 0;
+
       } else {
-        this.player.z += Math.sign(dz || 1) * overlapZ;
+        this.player.z +=
+          Math.sign(dz || 1) * overlapZ;
+
         this.player.velocity.z = 0;
       }
     }
   }
+
+  // ==========================================
+  // ENEMY UPDATE
+  // ==========================================
 
   updateEnemies(dt, time) {
     let nearestDistance = Infinity;
@@ -829,8 +1079,13 @@ export default class GameController {
     }
 
     this.updateAudio(nearestDistance);
+
     this.updateEnemySounds();
   }
+
+  // ==========================================
+  // CAMERA
+  // ==========================================
 
   updateCamera() {
     this.view.setCamera(
@@ -839,6 +1094,10 @@ export default class GameController {
       this.player.pitch || 0
     );
   }
+
+  // ==========================================
+  // WEAPON TIMING
+  // ==========================================
 
   updateWeapon(dt) {
     this.fireCooldown = Math.max(
@@ -851,10 +1110,17 @@ export default class GameController {
       this.damageCooldown - dt
     );
 
-    if (this.shootHeld && this.fireCooldown <= 0) {
+    if (
+      this.shootHeld &&
+      this.fireCooldown <= 0
+    ) {
       this.shoot();
     }
   }
+
+  // ==========================================
+  // MAIN GAME UPDATE
+  // ==========================================
 
   update(dt, time) {
     if (
@@ -865,7 +1131,10 @@ export default class GameController {
       return;
     }
 
-    dt = Math.min(Math.max(Number(dt) || 0, 0), 0.05);
+    dt = Math.min(
+      Math.max(Number(dt) || 0, 0),
+      0.05
+    );
 
     const config = this.view.config || {};
 
@@ -880,10 +1149,15 @@ export default class GameController {
     );
 
     this.resolveCollision();
+
     this.updateEnemies(dt, time);
+
     this.updateWeapon(dt);
+
     this.updatePickups();
+
     this.updateCamera();
+
     this.updateHealthHud();
 
     this.score.update?.(dt);
@@ -896,6 +1170,10 @@ export default class GameController {
       );
     }
   }
+
+  // ==========================================
+  // TIMER
+  // ==========================================
 
   formatTime(seconds) {
     const total = Math.max(
@@ -913,6 +1191,10 @@ export default class GameController {
     );
   }
 
+  // ==========================================
+  // INPUT RESET
+  // ==========================================
+
   resetInput() {
     this.joystick.x = 0;
     this.joystick.y = 0;
@@ -921,14 +1203,20 @@ export default class GameController {
 
     this.sprintHeld = false;
     this.shootHeld = false;
+
     this.joystickPointer = null;
 
     const knob = this.$("joystickKnob");
 
     if (knob) {
-      knob.style.transform = "translate(0px, 0px)";
+      knob.style.transform =
+        "translate(0px, 0px)";
     }
   }
+
+  // ==========================================
+  // GAME RESET
+  // ==========================================
 
   resetGame() {
     this.playing = false;
@@ -936,6 +1224,7 @@ export default class GameController {
     this.gameOver = false;
 
     this.health = this.maxHealth;
+
     this.damageCooldown = 0;
     this.fireCooldown = 0;
 
@@ -943,6 +1232,7 @@ export default class GameController {
 
     this.weapons = {};
     this.currentWeapon = null;
+
     this.nearbyPickup = null;
 
     this.player.reset?.();
@@ -950,32 +1240,52 @@ export default class GameController {
 
     this.view.resetWorld();
 
-    // Start every run with a real pistol in the inventory.
     this.weapons.pistol = new Weapon("pistol");
+
     this.currentWeapon = this.weapons.pistol;
 
     this.createPickups();
+
     this.view.createFirstPersonWeapon("pistol");
 
     this.updateWeaponHud();
     this.updateHealthHud();
 
     const timer = this.$("timer");
-    if (timer) timer.textContent = "00:00";
 
-    const gameOverScreen = this.$("gameOverScreen");
-    if (gameOverScreen) gameOverScreen.style.display = "none";
+    if (timer) {
+      timer.textContent = "00:00";
+    }
 
-    const pauseScreen = this.$("pauseScreen");
-    if (pauseScreen) pauseScreen.style.display = "none";
+    const gameOverScreen =
+      this.$("gameOverScreen");
+
+    if (gameOverScreen) {
+      gameOverScreen.style.display = "none";
+    }
+
+    const pauseScreen =
+      this.$("pauseScreen");
+
+    if (pauseScreen) {
+      pauseScreen.style.display = "none";
+    }
   }
 
+  // ==========================================
+  // START GAME
+  // ==========================================
+
   start() {
-    if (this.playing && !this.gameOver) return;
+    if (this.playing && !this.gameOver) {
+      return;
+    }
 
     try {
       this.resetGame();
+
       this.initAudio();
+
       this.pauseAudio();
 
       this.playing = true;
@@ -985,56 +1295,90 @@ export default class GameController {
       const menu = this.$("menu");
       const hud = this.$("hud");
 
-      if (menu) menu.style.display = "none";
-      if (hud) hud.style.display = "flex";
+      if (menu) {
+        menu.style.display = "none";
+      }
+
+      if (hud) {
+        hud.style.display = "flex";
+      }
 
       this.updateCamera();
+
       this.updateWeaponHud();
 
       this.toast("CS FIRE — GOOD LUCK!");
+
     } catch (error) {
       this.showStartError(error);
     }
   }
 
+  // ==========================================
+  // RESTART
+  // ==========================================
+
   restart() {
     this.playing = false;
     this.paused = false;
     this.gameOver = false;
+
     this.start();
   }
 
+  // ==========================================
+  // PAUSE
+  // ==========================================
+
   pause() {
-    if (!this.playing || this.paused) return;
+    if (!this.playing || this.paused) {
+      return;
+    }
 
     this.paused = true;
+
     this.resetInput();
+
     this.pauseAudio();
 
-    const pauseScreen = this.$("pauseScreen");
+    const pauseScreen =
+      this.$("pauseScreen");
 
     if (pauseScreen) {
       pauseScreen.style.display = "flex";
     }
   }
 
+  // ==========================================
+  // RESUME
+  // ==========================================
+
   resume() {
-    if (!this.playing || !this.paused || this.gameOver) {
+    if (
+      !this.playing ||
+      !this.paused ||
+      this.gameOver
+    ) {
       return;
     }
 
     this.paused = false;
 
-    const pauseScreen = this.$("pauseScreen");
+    const pauseScreen =
+      this.$("pauseScreen");
 
     if (pauseScreen) {
       pauseScreen.style.display = "none";
     }
 
-    // Resume effects only. Lobby music remains paused.
     this.initAudio();
+
     this.pauseAudio();
   }
+
+  // ==========================================
+  // GAME OVER
+  // ==========================================
 
   endGame() {
     if (this.gameOver) return;
@@ -1044,9 +1388,11 @@ export default class GameController {
     this.paused = false;
 
     this.resetInput();
+
     this.pauseAudio();
 
-    const finalTime = this.score.elapsed || 0;
+    const finalTime =
+      this.score.elapsed || 0;
 
     this.score.finish?.();
 
@@ -1054,11 +1400,19 @@ export default class GameController {
       ? this.saveDAO.saveBest(finalTime)
       : this.saveDAO.getBest?.() || finalTime;
 
-    const finalTimeElement = this.$("finalTime");
-    const bestTimeElement = this.$("bestTime");
-    const gameOverScreen = this.$("gameOverScreen");
+    const finalTimeElement =
+      this.$("finalTime");
+
+    const bestTimeElement =
+      this.$("bestTime");
+
+    const gameOverScreen =
+      this.$("gameOverScreen");
+
     const hud = this.$("hud");
-    const pauseScreen = this.$("pauseScreen");
+
+    const pauseScreen =
+      this.$("pauseScreen");
 
     if (finalTimeElement) {
       finalTimeElement.textContent =
@@ -1070,33 +1424,49 @@ export default class GameController {
         this.formatTime(best);
     }
 
-    if (hud) hud.style.display = "none";
-    if (pauseScreen) pauseScreen.style.display = "none";
+    if (hud) {
+      hud.style.display = "none";
+    }
+
+    if (pauseScreen) {
+      pauseScreen.style.display = "none";
+    }
 
     if (gameOverScreen) {
       gameOverScreen.style.display = "flex";
     }
-        }
-    setupJoystick() {
+  }
+
+  // ==========================================
+  // MOBILE JOYSTICK
+  // ==========================================
+
+  setupJoystick() {
     const base = this.$("joystick");
     const knob = this.$("joystickKnob");
 
     if (!base || !knob) return;
 
     const update = event => {
-      if (this.joystickPointer !== event.pointerId) {
+      if (
+        this.joystickPointer !== event.pointerId
+      ) {
         return;
       }
 
       const rect = base.getBoundingClientRect();
 
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
+      const centerX =
+        rect.left + rect.width / 2;
+
+      const centerY =
+        rect.top + rect.height / 2;
 
       let x = event.clientX - centerX;
       let y = event.clientY - centerY;
 
       const max = rect.width * 0.32;
+
       const length = Math.hypot(x, y);
 
       if (length > max) {
@@ -1111,45 +1481,71 @@ export default class GameController {
         `translate(${x}px, ${y}px)`;
     };
 
-    base.addEventListener("pointerdown", event => {
-      if (!this.playing || this.paused) return;
+    base.addEventListener(
+      "pointerdown",
+      event => {
+        if (!this.playing || this.paused) {
+          return;
+        }
 
-      event.preventDefault();
+        event.preventDefault();
 
-      this.joystickPointer = event.pointerId;
-      base.setPointerCapture?.(event.pointerId);
+        this.joystickPointer = event.pointerId;
 
-      update(event);
-    });
+        base.setPointerCapture?.(
+          event.pointerId
+        );
 
-    base.addEventListener("pointermove", update);
+        update(event);
+      }
+    );
+
+    base.addEventListener(
+      "pointermove",
+      update
+    );
 
     const release = event => {
-      if (this.joystickPointer !== event.pointerId) {
+      if (
+        this.joystickPointer !== event.pointerId
+      ) {
         return;
       }
 
       this.joystickPointer = null;
+
       this.joystick.x = 0;
       this.joystick.y = 0;
 
-      knob.style.transform = "translate(0px, 0px)";
+      knob.style.transform =
+        "translate(0px, 0px)";
     };
 
     base.addEventListener("pointerup", release);
     base.addEventListener("pointercancel", release);
-    base.addEventListener("lostpointercapture", release);
+    base.addEventListener(
+      "lostpointercapture",
+      release
+    );
   }
+
+  // ==========================================
+  // CAMERA TOUCH CONTROLS
+  // ==========================================
 
   setupCameraControls() {
     const canvas = this.view.renderer?.domElement;
 
     if (!canvas) {
-      console.error("CS FIRE: Game canvas not found.");
+      console.error(
+        "CS FIRE: Game canvas not found."
+      );
+
       return;
     }
 
     let activePointer = null;
+
     let lastX = 0;
     let lastY = 0;
 
@@ -1158,55 +1554,88 @@ export default class GameController {
     document.body.style.touchAction = "none";
     canvas.style.touchAction = "none";
 
-    canvas.addEventListener("pointerdown", event => {
-      if (!this.playing || this.paused) return;
+    canvas.addEventListener(
+      "pointerdown",
+      event => {
+        if (!this.playing || this.paused) {
+          return;
+        }
 
+        if (
+          event.target.closest?.(
+            "#joystick, #hud button, .control-button"
+          )
+        ) {
+          return;
+        }
+
+        activePointer = event.pointerId;
+
+        lastX = event.clientX;
+        lastY = event.clientY;
+
+        canvas.setPointerCapture?.(
+          event.pointerId
+        );
+      }
+    );
+
+    canvas.addEventListener(
+      "pointermove",
+      event => {
+        if (
+          activePointer !== event.pointerId
+        ) {
+          return;
+        }
+
+        if (!this.playing || this.paused) {
+          return;
+        }
+
+        const dx = event.clientX - lastX;
+        const dy = event.clientY - lastY;
+
+        lastX = event.clientX;
+        lastY = event.clientY;
+
+        this.player.yaw -= dx * sensitivity;
+
+        this.player.pitch -= dy * sensitivity;
+
+        this.player.pitch =
+          this.THREE.MathUtils.clamp(
+            this.player.pitch,
+            -1.45,
+            1.45
+          );
+
+        this.updateCamera();
+      }
+    );
+
+    const release = event => {
       if (
-        event.target.closest?.(
-          "#joystick, #hud button, .control-button"
-        )
+        activePointer !== event.pointerId
       ) {
         return;
       }
 
-      activePointer = event.pointerId;
-      lastX = event.clientX;
-      lastY = event.clientY;
-
-      canvas.setPointerCapture?.(event.pointerId);
-    });
-
-    canvas.addEventListener("pointermove", event => {
-      if (activePointer !== event.pointerId) return;
-      if (!this.playing || this.paused) return;
-
-      const dx = event.clientX - lastX;
-      const dy = event.clientY - lastY;
-
-      lastX = event.clientX;
-      lastY = event.clientY;
-
-      this.player.yaw -= dx * sensitivity;
-      this.player.pitch -= dy * sensitivity;
-
-      this.player.pitch = this.THREE.MathUtils.clamp(
-        this.player.pitch,
-        -1.45,
-        1.45
-      );
-
-      this.updateCamera();
-    });
-
-    const release = event => {
-      if (activePointer !== event.pointerId) return;
       activePointer = null;
     };
 
     canvas.addEventListener("pointerup", release);
     canvas.addEventListener("pointercancel", release);
-    canvas.addEventListener("lostpointercapture", release);
+
+    canvas.addEventListener(
+      "lostpointercapture",
+      release
+    );
   }
+
+  // ==========================================
+  // KEYBOARD CONTROLS
+  // ==========================================
 
   setupKeyboardControls() {
     const updateMovement = () => {
@@ -1251,160 +1680,256 @@ export default class GameController {
         this.keys.has("ShiftRight");
     };
 
-    window.addEventListener("keydown", event => {
-      if (!this.playing || this.paused) return;
+    window.addEventListener(
+      "keydown",
+      event => {
+        if (!this.playing || this.paused) {
+          return;
+        }
 
-      this.keys.add(event.code);
+        this.keys.add(event.code);
 
-      if (
-        event.code.startsWith("Arrow") ||
-        event.code === "Space"
-      ) {
-        event.preventDefault();
+        if (
+          event.code.startsWith("Arrow") ||
+          event.code === "Space"
+        ) {
+          event.preventDefault();
+        }
+
+        updateMovement();
+
+        if (event.repeat) return;
+
+        if (event.code === "Space") {
+          this.player.jump?.(
+            (frequency, duration, volume) =>
+              this.sound(
+                frequency,
+                duration,
+                volume
+              )
+          );
+        }
+
+        if (event.code === "KeyE") {
+          this.pickup();
+        }
+
+        if (event.code === "Digit1") {
+          this.switchWeapon("pistol");
+        }
+
+        if (event.code === "Digit2") {
+          this.switchWeapon("rifle");
+        }
+
+        if (event.code === "Digit3") {
+          this.switchWeapon("shotgun");
+        }
+
+        if (event.code === "KeyR") {
+          this.reload();
+        }
       }
+    );
 
-      updateMovement();
+    window.addEventListener(
+      "keyup",
+      event => {
+        this.keys.delete(event.code);
 
-      if (event.repeat) return;
-
-      if (event.code === "Space") {
-        this.player.jump?.(
-          (frequency, duration, volume) =>
-            this.sound(frequency, duration, volume)
-        );
+        updateMovement();
       }
+    );
 
-      if (event.code === "KeyE") {
-        this.pickup();
+    window.addEventListener(
+      "blur",
+      () => {
+        this.resetInput();
       }
-
-      if (event.code === "Digit1") {
-        this.switchWeapon("pistol");
-      }
-
-      if (event.code === "Digit2") {
-        this.switchWeapon("rifle");
-      }
-
-      if (event.code === "Digit3") {
-        this.switchWeapon("shotgun");
-      }
-
-      if (event.code === "KeyR") {
-        this.reload();
-      }
-    });
-
-    window.addEventListener("keyup", event => {
-      this.keys.delete(event.code);
-      updateMovement();
-    });
-
-    window.addEventListener("blur", () => {
-      this.resetInput();
-    });
+    );
   }
+
+  // ==========================================
+  // BUTTON CONTROLS
+  // ==========================================
 
   setupButtons() {
     const bindClick = (id, callback) => {
       const element = this.$(id);
+
       if (!element) return;
 
-      element.addEventListener("click", event => {
-        event.preventDefault();
-        callback();
-      });
+      element.addEventListener(
+        "click",
+        event => {
+          event.preventDefault();
+
+          callback();
+        }
+      );
     };
 
     bindClick("start", () => this.start());
+
     bindClick("pauseBtn", () => this.pause());
+
     bindClick("resumeBtn", () => this.resume());
+
     bindClick("restartBtn", () => this.restart());
+
     bindClick("playAgainBtn", () => this.restart());
+
     bindClick("pickupBtn", () => this.pickup());
 
     bindClick("jumpBtn", () => {
-      if (!this.playing || this.paused) return;
+      if (!this.playing || this.paused) {
+        return;
+      }
 
       this.player.jump?.(
         (frequency, duration, volume) =>
-          this.sound(frequency, duration, volume)
+          this.sound(
+            frequency,
+            duration,
+            volume
+          )
       );
     });
 
     const musicButton = this.$("musicBtn");
 
     if (musicButton) {
-      musicButton.addEventListener("click", () => {
-        this.musicOn = !this.musicOn;
+      musicButton.addEventListener(
+        "click",
+        () => {
+          this.musicOn = !this.musicOn;
 
-        musicButton.textContent =
-          this.musicOn ? "MUSIC ON" : "MUSIC OFF";
+          musicButton.textContent =
+            this.musicOn
+              ? "MUSIC ON"
+              : "MUSIC OFF";
 
-        if (!this.musicOn) {
-          this.pauseAudio();
-        } else if (!this.playing) {
-          this.playAudio();
+          if (!this.musicOn) {
+            this.pauseAudio();
+          } else if (!this.playing) {
+            this.playAudio();
+          }
+
+          if (this.masterGain) {
+            this.masterGain.gain.value =
+              this.musicOn ? 0.8 : 0;
+          }
         }
-
-        if (this.masterGain) {
-          this.masterGain.gain.value =
-            this.musicOn ? 0.12 : 0;
-        }
-      });
+      );
     }
 
     const sprintButton = this.$("sprintBtn");
 
     if (sprintButton) {
-      sprintButton.addEventListener("pointerdown", event => {
-        if (!this.playing || this.paused) return;
+      sprintButton.addEventListener(
+        "pointerdown",
+        event => {
+          if (!this.playing || this.paused) {
+            return;
+          }
 
-        event.preventDefault();
-        sprintButton.setPointerCapture?.(event.pointerId);
-        this.sprintHeld = true;
-      });
+          event.preventDefault();
+
+          sprintButton.setPointerCapture?.(
+            event.pointerId
+          );
+
+          this.sprintHeld = true;
+        }
+      );
 
       const releaseSprint = () => {
         this.sprintHeld = false;
       };
 
-      sprintButton.addEventListener("pointerup", releaseSprint);
-      sprintButton.addEventListener("pointercancel", releaseSprint);
-      sprintButton.addEventListener("lostpointercapture", releaseSprint);
-      sprintButton.addEventListener("pointerleave", releaseSprint);
+      sprintButton.addEventListener(
+        "pointerup",
+        releaseSprint
+      );
+
+      sprintButton.addEventListener(
+        "pointercancel",
+        releaseSprint
+      );
+
+      sprintButton.addEventListener(
+        "lostpointercapture",
+        releaseSprint
+      );
+
+      sprintButton.addEventListener(
+        "pointerleave",
+        releaseSprint
+      );
     }
 
     const shootButton = this.$("shootBtn");
 
     if (shootButton) {
-      shootButton.addEventListener("pointerdown", event => {
-        if (!this.playing || this.paused) return;
+      shootButton.addEventListener(
+        "pointerdown",
+        event => {
+          if (!this.playing || this.paused) {
+            return;
+          }
 
-        event.preventDefault();
-        shootButton.setPointerCapture?.(event.pointerId);
+          event.preventDefault();
 
-        this.shootHeld = true;
-        this.shoot();
-      });
+          shootButton.setPointerCapture?.(
+            event.pointerId
+          );
+
+          this.shootHeld = true;
+
+          this.shoot();
+        }
+      );
 
       const releaseShoot = () => {
         this.shootHeld = false;
       };
 
-      shootButton.addEventListener("pointerup", releaseShoot);
-      shootButton.addEventListener("pointercancel", releaseShoot);
-      shootButton.addEventListener("lostpointercapture", releaseShoot);
-      shootButton.addEventListener("pointerleave", releaseShoot);
+      shootButton.addEventListener(
+        "pointerup",
+        releaseShoot
+      );
+
+      shootButton.addEventListener(
+        "pointercancel",
+        releaseShoot
+      );
+
+      shootButton.addEventListener(
+        "lostpointercapture",
+        releaseShoot
+      );
+
+      shootButton.addEventListener(
+        "pointerleave",
+        releaseShoot
+      );
     }
   }
+
+  // ==========================================
+  // BIND ALL CONTROLS
+  // ==========================================
 
   bind() {
     this.makeAudio();
 
     this.setupButtons();
+
     this.setupJoystick();
+
     this.setupCameraControls();
+
     this.setupKeyboardControls();
 
     const unlockLobbyMusic = () => {
@@ -1428,17 +1953,22 @@ export default class GameController {
       unlockLobbyMusic
     );
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        if (this.playing && !this.paused) {
-          this.pause();
-        }
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (document.hidden) {
+          if (
+            this.playing &&
+            !this.paused
+          ) {
+            this.pause();
+          }
 
-        this.pauseAudio();
+          this.pauseAudio();
+        }
       }
-    });
+    );
 
     this.playAudio();
   }
         }
-  
