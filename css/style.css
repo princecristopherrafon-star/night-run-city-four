@@ -1,16 +1,24 @@
 
+/* =========================================================
+   CS FIRE — COMPLETE MOBILE FPS STYLESHEET
+   Landscape optimized | Large touch controls | Responsive
+========================================================= */
+
 :root {
   color-scheme: dark;
-
-  --background: #080b12;
-  --panel: rgba(13, 19, 30, 0.94);
-  --panel-border: rgba(255, 91, 65, 0.24);
+  --bg: #080b12;
+  --panel: rgba(10, 17, 28, .92);
+  --border: rgba(180, 210, 240, .18);
   --text: #f2f6ff;
-  --muted: #8997aa;
+  --muted: #94a3b8;
   --accent: #ff563d;
-  --accent-dark: #a82420;
-  --danger: #ff3548;
   --success: #58e69a;
+  --danger: #ff3548;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -26,7 +34,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: var(--background);
+  background: var(--bg);
   color: var(--text);
   touch-action: none;
   user-select: none;
@@ -42,6 +50,7 @@ button {
   font: inherit;
   color: inherit;
   border: 0;
+  outline: none;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -49,13 +58,11 @@ button {
 }
 
 button:disabled {
-  opacity: 0.55;
+  opacity: .5;
   cursor: not-allowed;
 }
 
-/* =====================================
-   GAME WORLD
-===================================== */
+/* GAME WORLD */
 
 #game-container {
   position: fixed;
@@ -80,74 +87,62 @@ button:disabled {
   touch-action: none;
 }
 
-/* =====================================
-   GENERAL SCREENS
-===================================== */
+/* SCREENS */
 
 .screen {
   position: fixed;
   inset: 0;
   z-index: 20;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   padding:
-    max(20px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
+    max(16px, var(--safe-top))
+    max(16px, var(--safe-right))
+    max(16px, var(--safe-bottom))
+    max(16px, var(--safe-left));
 }
 
-/* =====================================
-   CS FIRE LOBBY
-===================================== */
+/* MAIN MENU */
 
 .lobby-screen {
-  overflow: hidden;
-
+  overflow: auto;
+  overscroll-behavior: contain;
   background:
     radial-gradient(
-      ellipse at 50% 40%,
-      rgba(120, 30, 20, 0.24),
-      transparent 60%
+      ellipse at 50% 35%,
+      rgba(140, 35, 25, .25),
+      transparent 62%
     ),
-    linear-gradient(
-      145deg,
-      #171923,
-      #080b12 65%
-    );
+    linear-gradient(145deg, #171923, #080b12 70%);
 }
 
 .lobby-background {
   position: absolute;
   inset: 0;
   pointer-events: none;
-
   background:
     linear-gradient(
-      rgba(4, 8, 15, 0.22),
-      rgba(4, 8, 15, 0.88)
+      rgba(4, 8, 15, .2),
+      rgba(4, 8, 15, .88)
     ),
     repeating-linear-gradient(
       90deg,
       transparent 0,
       transparent 79px,
-      rgba(255, 80, 55, 0.035) 80px
+      rgba(255, 80, 55, .035) 80px
     );
 }
 
 .lobby-content {
   position: relative;
   z-index: 1;
-
   width: min(100%, 650px);
-
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 38px;
+  gap: 26px;
 }
 
 .game-brand {
@@ -165,13 +160,12 @@ button:disabled {
 .game-brand h1 {
   margin: 12px 0 8px;
   font-size: clamp(48px, 11vw, 82px);
-  line-height: 0.95;
+  line-height: .95;
   font-weight: 1000;
   letter-spacing: -3px;
-
   text-shadow:
-    0 8px 35px rgba(0, 0, 0, 0.75),
-    0 0 30px rgba(255, 70, 45, 0.12);
+    0 8px 35px rgba(0, 0, 0, .75),
+    0 0 30px rgba(255, 70, 45, .12);
 }
 
 .game-brand h1 span {
@@ -184,27 +178,21 @@ button:disabled {
   color: #a5b4c8;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 5px;
+  letter-spacing: 4px;
 }
 
-/* =====================================
-   LOBBY PANEL
-===================================== */
+/* MENU PANELS */
 
 .lobby-panel,
 .overlay-panel {
   width: min(100%, 430px);
-  padding: 30px;
-
-  border: 1px solid var(--panel-border);
+  padding: 28px;
+  border: 1px solid rgba(255, 91, 65, .24);
   border-radius: 16px;
-
   background: var(--panel);
-
   box-shadow:
-    0 24px 90px rgba(0, 0, 0, 0.48),
-    0 0 35px rgba(255, 65, 45, 0.045);
-
+    0 24px 90px rgba(0, 0, 0, .48),
+    0 0 35px rgba(255, 65, 45, .045);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -223,95 +211,75 @@ button:disabled {
   line-height: 1.6;
 }
 
-/* =====================================
-   BUTTONS
-===================================== */
+/* MENU BUTTONS */
 
 .primary-button,
 .secondary-button {
   width: 100%;
   min-height: 52px;
-  margin-top: 14px;
+  margin-top: 13px;
   padding: 14px 18px;
   border-radius: 9px;
-
   font-weight: 900;
   letter-spacing: 1.5px;
-
-  transition:
-    transform 0.15s ease,
-    filter 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: transform .15s ease, filter .15s ease;
 }
 
 .primary-button {
   color: white;
-
-  background:
-    linear-gradient(
-      135deg,
-      #ff7658,
-      #e52c27
-    );
-
-  box-shadow:
-    0 8px 25px rgba(255, 55, 40, 0.22);
+  background: linear-gradient(135deg, #ff7658, #e52c27);
+  box-shadow: 0 8px 25px rgba(255, 55, 40, .22);
 }
 
 .secondary-button {
   color: var(--text);
-  border: 1px solid var(--panel-border);
-  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 91, 65, .24);
+  background: rgba(255, 255, 255, .045);
 }
 
 .primary-button:active,
 .secondary-button:active {
-  transform: scale(0.98);
-  filter: brightness(0.9);
+  transform: scale(.98);
+  filter: brightness(.9);
 }
 
 .lobby-footer {
   width: 100%;
   display: flex;
   justify-content: space-between;
-
-  color: #65758a;
+  gap: 12px;
+  color: #75849a;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
 }
 
-/* =====================================
-   GAME HUD
-===================================== */
+/* GAME HUD */
 
 .hud {
   position: fixed;
   inset: 0;
   z-index: 5;
+  overflow: hidden;
   pointer-events: none;
 }
 
 .hud-top {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
-
+  top: max(10px, var(--safe-top));
+  left: max(12px, var(--safe-left));
+  right: max(12px, var(--safe-right));
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
 
 .hud-card {
-  min-width: 105px;
-  padding: 10px 13px;
-
-  border: 1px solid rgba(180, 210, 240, 0.16);
+  min-width: 96px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
   border-radius: 10px;
-
-  background: rgba(5, 10, 18, 0.76);
-
+  background: rgba(5, 10, 18, .82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -319,15 +287,14 @@ button:disabled {
 .hud-label {
   display: block;
   margin-bottom: 5px;
-
   color: #9aabc0;
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
 }
 
 .hud-card strong {
-  font-size: 19px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -336,35 +303,30 @@ button:disabled {
 }
 
 .hud-icon-button {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
   margin-left: auto;
-
-  border: 1px solid rgba(180, 210, 240, 0.2);
+  border: 1px solid var(--border);
   border-radius: 10px;
-
   color: white;
-  background: rgba(5, 10, 18, 0.8);
-
+  background: rgba(5, 10, 18, .88);
   font-size: 17px;
   font-weight: 900;
   pointer-events: auto;
 }
 
-/* =====================================
-   CROSSHAIR
-===================================== */
+/* CROSSHAIR */
 
 .crosshair {
   position: absolute;
   top: 50%;
   left: 50%;
-
   width: 20px;
   height: 20px;
-
   transform: translate(-50%, -50%);
-  opacity: 0.85;
+  opacity: .85;
+  pointer-events: none;
 }
 
 .crosshair span:first-child,
@@ -372,10 +334,8 @@ button:disabled {
   position: absolute;
   top: 50%;
   left: 50%;
-
   display: block;
   background: white;
-
   transform: translate(-50%, -50%);
   box-shadow: 0 0 4px #000;
 }
@@ -390,79 +350,89 @@ button:disabled {
   height: 2px;
 }
 
-/* =====================================
-   WEAPON DISPLAY
-===================================== */
+/* WEAPON HUD — TOP RIGHT */
 
 .weapon-panel {
   position: absolute;
-
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-
+  top: max(64px, calc(var(--safe-top) + 58px));
+  right: max(12px, var(--safe-right));
+  width: 112px;
+  max-width: 112px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-
-  max-width: 65%;
+  align-items: stretch;
+  gap: 7px;
+  pointer-events: auto;
 }
 
 .weapon-information {
-  min-width: 145px;
-  padding: 10px 14px;
-
-  border: 1px solid rgba(180, 210, 240, 0.16);
+  width: 100%;
+  min-width: 0;
+  min-height: 78px;
+  padding: 9px 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 2px solid rgba(255, 86, 61, .65);
   border-radius: 10px;
+  background: rgba(5, 10, 18, .91);
+  text-align: center;
+  box-shadow:
+    0 5px 18px rgba(0, 0, 0, .28),
+    0 0 14px rgba(255, 70, 50, .1);
+}
 
-  background: rgba(5, 10, 18, 0.8);
-  text-align: right;
+.weapon-information .hud-label {
+  margin-bottom: 5px;
+  font-size: 8px;
+  letter-spacing: .7px;
 }
 
 .weapon-information strong {
   display: block;
-  font-size: 16px;
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 #weaponAmmo {
   display: block;
   margin-top: 5px;
-
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 10px;
+  font-weight: 900;
 }
 
 .weapon-inventory {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: 5px;
+  pointer-events: auto;
 }
 
 .weapon-slot {
-  padding: 8px 10px;
-
-  border: 1px solid rgba(180, 210, 240, 0.2);
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 5px;
+  border: 1px solid rgba(180, 210, 240, .2);
   border-radius: 7px;
-
   color: #dce8f7;
-  background: rgba(5, 10, 18, 0.85);
-
+  background: rgba(5, 10, 18, .9);
   font-size: 10px;
   font-weight: 800;
+  text-align: center;
   pointer-events: auto;
 }
 
 .weapon-slot.active {
   border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(125, 35, 25, 0.3);
+  color: #ff8c75;
+  background: rgba(125, 35, 25, .38);
 }
 
-/* =====================================
-   MOBILE CONTROLS
-===================================== */
+/* MOBILE CONTROL LAYER */
 
 .mobile-controls {
   position: absolute;
@@ -470,121 +440,127 @@ button:disabled {
   pointer-events: none;
 }
 
-/* MOVEMENT JOYSTICK */
+/* LEFT JOYSTICK */
 
 .joystick {
   position: absolute;
-
-  left: max(22px, env(safe-area-inset-left));
-  bottom: max(22px, env(safe-area-inset-bottom));
-
-  width: 132px;
-  height: 132px;
-
+  left: max(18px, var(--safe-left));
+  bottom: max(16px, var(--safe-bottom));
+  width: 142px;
+  height: 142px;
   display: flex;
   align-items: center;
   justify-content: center;
-
-  border: 2px solid rgba(190, 220, 255, 0.25);
+  border: 3px solid rgba(190, 220, 255, .3);
   border-radius: 50%;
-
-  background: rgba(8, 17, 29, 0.58);
-
+  background: rgba(8, 17, 29, .66);
   box-shadow:
-    inset 0 0 25px rgba(0, 0, 0, 0.3),
-    0 0 18px rgba(80, 150, 255, 0.12);
-
+    inset 0 0 25px rgba(0, 0, 0, .3),
+    0 0 18px rgba(80, 150, 255, .12);
   pointer-events: auto;
   touch-action: none;
 }
 
 .joystick-knob {
-  width: 56px;
-  height: 56px;
-
-  border: 2px solid rgba(255, 110, 85, 0.75);
+  width: 66px;
+  height: 66px;
+  border: 3px solid rgba(255, 110, 85, .78);
   border-radius: 50%;
-
-  background: rgba(255, 75, 55, 0.38);
-
-  box-shadow:
-    0 0 20px rgba(255, 70, 50, 0.2);
-
+  background: rgba(255, 75, 55, .42);
+  box-shadow: 0 0 20px rgba(255, 70, 50, .22);
   pointer-events: none;
 }
 
-/* ACTION BUTTONS */
+/* RIGHT ACTION BUTTONS */
 
 .action-controls {
   position: absolute;
-
-  right: max(18px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
-
+  right: max(16px, var(--safe-right));
+  bottom: max(16px, var(--safe-bottom));
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-end;
-  gap: 10px;
-
+  justify-content: flex-end;
+  gap: 9px;
   pointer-events: none;
 }
 
 .control-button {
-  min-width: 72px;
-  min-height: 52px;
-  padding: 11px 15px;
-
-  border: 1px solid rgba(200, 225, 255, 0.25);
-  border-radius: 12px;
-
-  background: rgba(8, 17, 29, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  min-height: 64px;
+  padding: 10px;
+  border: 2px solid rgba(200, 225, 255, .25);
+  border-radius: 14px;
   color: white;
-
+  background: rgba(8, 17, 29, .9);
   font-size: 12px;
   font-weight: 900;
-  letter-spacing: 1px;
-
+  letter-spacing: .7px;
   pointer-events: auto;
+  touch-action: none;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .32);
+}
+
+.control-button:active {
+  filter: brightness(1.25);
+  transform: scale(.96);
+}
+
+.jump-button,
+.sprint-button {
+  width: 78px;
+  height: 78px;
+  min-width: 78px;
+  min-height: 78px;
+  border-radius: 50%;
 }
 
 .jump-button {
-  border-color: rgba(55, 201, 255, 0.65);
-  background: rgba(10, 80, 120, 0.78);
+  border-color: rgba(55, 201, 255, .7);
+  background: rgba(10, 80, 120, .9);
 }
 
 .sprint-button {
-  border-color: rgba(88, 230, 154, 0.65);
-  background: rgba(15, 95, 60, 0.78);
+  border-color: rgba(88, 230, 154, .7);
+  background: rgba(15, 95, 60, .9);
 }
 
 .pickup-button {
-  min-width: 88px;
+  width: 96px;
+  min-width: 96px;
+  height: 64px;
+  min-height: 64px;
+  border-color: rgba(88, 230, 154, .8);
+  border-radius: 13px;
   color: #06150c;
   background: var(--success);
+  font-size: 11px;
 }
 
 .shoot-button {
-  width: 88px;
-  height: 88px;
-  min-width: 88px;
-  min-height: 88px;
-
-  border: 2px solid rgba(255, 110, 110, 0.8);
+  width: 112px;
+  height: 112px;
+  min-width: 112px;
+  min-height: 112px;
+  border: 3px solid rgba(255, 110, 110, .85);
   border-radius: 50%;
-
-  background: rgba(150, 25, 35, 0.88);
-  font-size: 14px;
+  background: rgba(150, 25, 35, .94);
+  color: #fff;
+  font-size: 16px;
   font-weight: 1000;
+  box-shadow:
+    0 0 22px rgba(255, 45, 45, .24),
+    0 5px 18px rgba(0, 0, 0, .4);
 }
 
-/* =====================================
-   PAUSE AND GAME OVER
-===================================== */
+/* PAUSE AND GAME OVER */
 
 .overlay-screen {
   z-index: 30;
-  background: rgba(2, 5, 10, 0.78);
-
+  background: rgba(2, 5, 10, .82);
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
 }
@@ -597,10 +573,8 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-
   padding: 14px 0;
-  border-bottom: 1px solid rgba(180, 210, 240, 0.12);
-
+  border-bottom: 1px solid rgba(180, 210, 240, .12);
   color: var(--muted);
   font-size: 12px;
 }
@@ -610,240 +584,112 @@ button:disabled {
   font-size: 17px;
 }
 
-/* =====================================
-   TOAST NOTIFICATIONS
-===================================== */
+/* NOTIFICATION */
 
 .toast {
   position: fixed;
   z-index: 50;
-
   top: 22%;
   left: 50%;
-
   max-width: calc(100% - 36px);
   padding: 11px 18px;
-
-  border: 1px solid rgba(255, 86, 61, 0.45);
+  border: 1px solid rgba(255, 86, 61, .45);
   border-radius: 9px;
-
   color: white;
-  background: rgba(5, 12, 22, 0.94);
-
+  background: rgba(5, 12, 22, .95);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 1px;
   text-align: center;
-
   opacity: 0;
   transform: translateX(-50%);
-  transition: opacity 0.2s ease;
-
+  transition: opacity .2s ease;
   pointer-events: none;
 }
 
-/* =====================================
-   PORTRAIT / SMALL SCREEN FALLBACK
-===================================== */
-
-@media (max-width: 600px) and (orientation: portrait) {
-  .lobby-content {
-    gap: 28px;
-  }
-
-  .lobby-panel,
-  .overlay-panel {
-    padding: 23px;
-  }
-
-  .lobby-panel h2,
-  .overlay-panel h2 {
-    font-size: 19px;
-  }
-
-  .hud-card {
-    min-width: 82px;
-    padding: 8px 10px;
-  }
-
-  .hud-card strong {
-    font-size: 16px;
-  }
-
-  .joystick {
-    width: 116px;
-    height: 116px;
-  }
-
-  .joystick-knob {
-    width: 48px;
-    height: 48px;
-  }
-
-  .weapon-panel {
-    bottom: max(
-      165px,
-      calc(env(safe-area-inset-bottom) + 150px)
-    );
-  }
-
-  .weapon-information {
-    min-width: 125px;
-  }
-}
-
-/* =====================================
-   CS FIRE LANDSCAPE FPS LAYOUT
-   MAIN MOBILE GAMING ORIENTATION
-===================================== */
+/* LANDSCAPE PHONE LAYOUT */
 
 @media (orientation: landscape) {
   .screen {
     padding:
-      max(10px, env(safe-area-inset-top))
-      max(14px, env(safe-area-inset-right))
-      max(10px, env(safe-area-inset-bottom))
-      max(14px, env(safe-area-inset-left));
+      max(10px, var(--safe-top))
+      max(12px, var(--safe-right))
+      max(10px, var(--safe-bottom))
+      max(12px, var(--safe-left));
   }
 
   .hud-top {
-    top: max(8px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
+    top: max(7px, var(--safe-top));
+    left: max(12px, var(--safe-left));
+    right: max(12px, var(--safe-right));
     gap: 8px;
   }
 
   .hud-card {
-    min-width: 100px;
-    padding: 8px 12px;
+    min-width: 90px;
+    padding: 7px 10px;
   }
 
   .hud-card strong {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .hud-icon-button {
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
   }
 
-  /* LARGE LEFT THUMB JOYSTICK */
+  .weapon-panel {
+    top: max(58px, calc(var(--safe-top) + 52px));
+    right: max(12px, var(--safe-right));
+    bottom: auto;
+    width: 112px;
+    max-width: 112px;
+  }
 
   .joystick {
-    left: max(24px, env(safe-area-inset-left));
-    bottom: max(16px, env(safe-area-inset-bottom));
-
-    width: clamp(120px, 38vh, 158px);
-    height: clamp(120px, 38vh, 158px);
-
-    border-width: 3px;
-    background: rgba(8, 17, 29, 0.62);
+    left: max(20px, var(--safe-left));
+    bottom: max(12px, var(--safe-bottom));
+    width: clamp(126px, 39vh, 158px);
+    height: clamp(126px, 39vh, 158px);
   }
 
   .joystick-knob {
-    width: clamp(58px, 19vh, 72px);
-    height: clamp(58px, 19vh, 72px);
-    border-width: 3px;
+    width: clamp(58px, 19vh, 74px);
+    height: clamp(58px, 19vh, 74px);
   }
-
-  /* RIGHT THUMB ACTION CLUSTER */
 
   .action-controls {
-    right: max(22px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
-
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: flex-end;
-    gap: clamp(8px, 1.8vw, 16px);
-  }
-
-  .control-button {
-    min-width: 76px;
-    min-height: 64px;
-    padding: 12px 14px;
-
-    border-width: 2px;
-    border-radius: 15px;
-
-    font-size: 13px;
-    font-weight: 900;
+    right: max(16px, var(--safe-right));
+    bottom: max(12px, var(--safe-bottom));
+    gap: clamp(7px, 1.5vw, 14px);
   }
 
   .jump-button,
   .sprint-button {
-    width: clamp(68px, 20vh, 82px);
-    height: clamp(68px, 20vh, 82px);
-
-    min-width: clamp(68px, 20vh, 82px);
-    min-height: clamp(68px, 20vh, 82px);
-
-    border-radius: 50%;
+    width: clamp(68px, 22vh, 86px);
+    height: clamp(68px, 22vh, 86px);
+    min-width: clamp(68px, 22vh, 86px);
+    min-height: clamp(68px, 22vh, 86px);
   }
 
   .pickup-button {
-    min-width: 86px;
-    min-height: 60px;
-    border-radius: 14px;
+    width: 94px;
+    min-width: 94px;
+    height: 64px;
+    min-height: 64px;
   }
 
   .shoot-button {
-    width: clamp(92px, 29vh, 116px);
-    height: clamp(92px, 29vh, 116px);
-
-    min-width: clamp(92px, 29vh, 116px);
-    min-height: clamp(92px, 29vh, 116px);
-
-    border-width: 3px;
-    border-radius: 50%;
-
-    font-size: 16px;
-
-    box-shadow:
-      0 0 22px rgba(255, 45, 45, 0.22),
-      0 5px 18px rgba(0, 0, 0, 0.4);
-  }
-
-  /* WEAPON INFO ABOVE THE RIGHT CONTROLS */
-
-  .weapon-panel {
-    right: max(22px, env(safe-area-inset-right));
-    bottom: max(125px, calc(env(safe-area-inset-bottom) + 115px));
-    max-width: 42%;
-  }
-
-  .weapon-information {
-    min-width: 150px;
-    padding: 9px 13px;
-  }
-
-  .weapon-information strong {
-    font-size: 16px;
-  }
-
-  .weapon-slot {
-    padding: 8px 10px;
-    font-size: 10px;
-  }
-
-  .crosshair {
-    width: 22px;
-    height: 22px;
-  }
-
-  .crosshair span:first-child {
-    height: 22px;
-  }
-
-  .crosshair span:last-child {
-    width: 22px;
+    width: clamp(96px, 30vh, 120px);
+    height: clamp(96px, 30vh, 120px);
+    min-width: clamp(96px, 30vh, 120px);
+    min-height: clamp(96px, 30vh, 120px);
   }
 }
 
-/* =====================================
-   SHORT LANDSCAPE PHONES
-===================================== */
+/* SHORT LANDSCAPE PHONES */
 
 @media (orientation: landscape) and (max-height: 380px) {
   .hud-top {
@@ -851,24 +697,56 @@ button:disabled {
   }
 
   .hud-card {
-    min-width: 84px;
-    padding: 6px 9px;
+    min-width: 78px;
+    padding: 5px 8px;
   }
 
   .hud-label {
-    font-size: 8px;
     margin-bottom: 3px;
+    font-size: 8px;
   }
 
   .hud-card strong {
-    font-size: 15px;
+    font-size: 14px;
+  }
+
+  .hud-icon-button {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+
+  .weapon-panel {
+    top: 52px;
+    right: max(9px, var(--safe-right));
+    width: 104px;
+    max-width: 104px;
+  }
+
+  .weapon-information {
+    min-height: 66px;
+    padding: 6px;
+  }
+
+  .weapon-information strong {
+    font-size: 12px;
+  }
+
+  .weapon-inventory {
+    gap: 4px;
+  }
+
+  .weapon-slot {
+    min-height: 29px;
+    padding: 5px 4px;
+    font-size: 9px;
   }
 
   .joystick {
+    left: max(12px, var(--safe-left));
+    bottom: max(8px, var(--safe-bottom));
     width: 116px;
     height: 116px;
-    bottom: 10px;
-    left: max(16px, env(safe-area-inset-left));
   }
 
   .joystick-knob {
@@ -877,9 +755,9 @@ button:disabled {
   }
 
   .action-controls {
-    right: max(12px, env(safe-area-inset-right));
-    bottom: 10px;
-    gap: 7px;
+    right: max(10px, var(--safe-right));
+    bottom: max(8px, var(--safe-bottom));
+    gap: 6px;
   }
 
   .jump-button,
@@ -891,10 +769,116 @@ button:disabled {
   }
 
   .pickup-button {
-    min-width: 72px;
-    min-height: 52px;
-    padding: 8px;
-    font-size: 10px;
+    width: 76px;
+    min-width: 76px;
+    height: 50px;
+    min-height: 50px;
+    padding: 6px;
+    font-size: 9px;
+  }
+
+  .shoot-button {
+    width: 82px;
+    height: 82px;
+    min-width: 82px;
+    min-height: 82px;
+    font-size: 12px;
+  }
+
+  .control-button {
+    border-radius: 12px;
+  }
+}
+
+/* LARGE LANDSCAPE SCREENS */
+
+@media (orientation: landscape) and (min-width: 850px) and (min-height: 381px) {
+  .joystick {
+    width: 164px;
+    height: 164px;
+  }
+
+  .joystick-knob {
+    width: 76px;
+    height: 76px;
+  }
+
+  .action-controls {
+    gap: 14px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 88px;
+    height: 88px;
+    min-width: 88px;
+    min-height: 88px;
+  }
+
+  .shoot-button {
+    width: 122px;
+    height: 122px;
+    min-width: 122px;
+    min-height: 122px;
+  }
+}
+
+/* PORTRAIT FALLBACK */
+
+@media (orientation: portrait) {
+  .lobby-content {
+    gap: 22px;
+  }
+
+  .lobby-panel,
+  .overlay-panel {
+    padding: 22px;
+  }
+
+  .lobby-panel h2,
+  .overlay-panel h2 {
+    font-size: 19px;
+  }
+
+  .hud-card {
+    min-width: 76px;
+    padding: 7px 8px;
+  }
+
+  .hud-card strong {
+    font-size: 15px;
+  }
+
+  .weapon-panel {
+    top: auto;
+    right: max(10px, var(--safe-right));
+    bottom: max(160px, calc(var(--safe-bottom) + 150px));
+  }
+
+  .joystick {
+    width: 112px;
+    height: 112px;
+    left: max(12px, var(--safe-left));
+    bottom: max(12px, var(--safe-bottom));
+  }
+
+  .joystick-knob {
+    width: 48px;
+    height: 48px;
+  }
+
+  .action-controls {
+    right: max(10px, var(--safe-right));
+    bottom: max(12px, var(--safe-bottom));
+    gap: 6px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    min-height: 58px;
   }
 
   .shoot-button {
@@ -902,261 +886,36 @@ button:disabled {
     height: 78px;
     min-width: 78px;
     min-height: 78px;
-    font-size: 12px;
-  }
-
-  .control-button {
-    min-width: 60px;
-    min-height: 48px;
-    padding: 8px;
-    font-size: 10px;
-  }
-
-  .weapon-panel {
-    bottom: 92px;
-    right: 12px;
-  }
-
-  .weapon-information {
-    min-width: 115px;
-    padding: 6px 9px;
-  }
-
-  .weapon-information strong {
-    font-size: 13px;
-  }
-
-  .weapon-slot {
-    padding: 6px 8px;
-    font-size: 9px;
   }
 }
 
-/* =====================================
-   WIDE LANDSCAPE PHONES
-===================================== */
+/* SMALL SCREENS */
 
-@media (orientation: landscape) and (min-width: 700px) and (min-height: 381px) {
-  .joystick {
-    width: 160px;
-    height: 160px;
+@media (max-width: 360px) {
+  .lobby-panel,
+  .overlay-panel {
+    padding: 18px;
   }
 
-  .joystick-knob {
-    width: 72px;
-    height: 72px;
+  .brand-subtitle {
+    letter-spacing: 2px;
   }
 
-  .action-controls {
-    gap: 14px;
-  }
-
-  .shoot-button {
-    width: 116px;
-    height: 116px;
-    min-width: 116px;
-    min-height: 116px;
+  .lobby-footer {
+    font-size: 8px;
+    letter-spacing: 1px;
   }
 }
 
-/* =====================================
-   REDUCED MOTION
-===================================== */
+/* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
-      }
-
-/* =========================================
-   CS FIRE - BIG LANDSCAPE MOBILE CONTROLS
-   ========================================= */
-
-@media (orientation: landscape) {
-
-  /* EQUIPPED WEAPON HUD - TOP RIGHT */
-  .weapon-panel {
-    top: max(64px, calc(env(safe-area-inset-top) + 58px));
-    right: max(14px, env(safe-area-inset-right));
-    bottom: auto;
-
-    width: 112px;
-    max-width: 112px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 7px;
   }
-
-  .weapon-information {
-    width: 100%;
-    min-width: 0;
-    min-height: 78px;
-    padding: 9px 7px;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    text-align: center;
-    border: 2px solid rgba(255, 86, 61, 0.65);
-    border-radius: 10px;
-
-    background: rgba(5, 10, 18, 0.9);
-  }
-
-  .weapon-information .hud-label {
-    font-size: 8px;
-    letter-spacing: 0.7px;
-  }
-
-  .weapon-information strong {
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-
-  #weaponAmmo {
-    font-size: 10px;
-  }
-
-  .weapon-inventory {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .weapon-slot {
-    width: 100%;
-    min-height: 38px;
-    padding: 8px 5px;
-    font-size: 10px;
-    text-align: center;
-  }
-
-  /* BIG LEFT JOYSTICK */
-  .joystick {
-    left: max(22px, env(safe-area-inset-left));
-    bottom: max(14px, env(safe-area-inset-bottom));
-
-    width: clamp(145px, 42vh, 170px);
-    height: clamp(145px, 42vh, 170px);
-
-    border-width: 3px;
-  }
-
-  .joystick-knob {
-    width: clamp(66px, 20vh, 78px);
-    height: clamp(66px, 20vh, 78px);
-    border-width: 3px;
-  }
-
-  /* BIG RIGHT-SIDE ACTION BUTTONS */
-  .action-controls {
-    right: max(18px, env(safe-area-inset-right));
-    bottom: max(14px, env(safe-area-inset-bottom));
-
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    gap: clamp(9px, 1.8vw, 17px);
-  }
-
-  .jump-button,
-  .sprint-button {
-    width: clamp(78px, 23vh, 92px);
-    height: clamp(78px, 23vh, 92px);
-
-    min-width: clamp(78px, 23vh, 92px);
-    min-height: clamp(78px, 23vh, 92px);
-
-    border-radius: 50%;
-    font-size: 14px;
-  }
-
-  .pickup-button {
-    width: 104px;
-    min-width: 104px;
-    height: 72px;
-    min-height: 72px;
-
-    border-radius: 14px;
-    font-size: 12px;
-  }
-
-  .shoot-button {
-    width: clamp(108px, 31vh, 126px);
-    height: clamp(108px, 31vh, 126px);
-
-    min-width: clamp(108px, 31vh, 126px);
-    min-height: clamp(108px, 31vh, 126px);
-
-    border-width: 3px;
-    font-size: 17px;
-  }
-}
-
-/* SHORT LANDSCAPE PHONES */
-@media (orientation: landscape) and (max-height: 380px) {
-
-  .weapon-panel {
-    top: 58px;
-    right: max(10px, env(safe-area-inset-right));
-    width: 104px;
-    max-width: 104px;
-  }
-
-  .weapon-information {
-    min-height: 72px;
-  }
-
-  .joystick {
-    width: 132px;
-    height: 132px;
-    left: max(14px, env(safe-area-inset-left));
-    bottom: 9px;
-  }
-
-  .joystick-knob {
-    width: 60px;
-    height: 60px;
-  }
-
-  .action-controls {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: 9px;
-    gap: 7px;
-  }
-
-  .jump-button,
-  .sprint-button {
-    width: 74px;
-    height: 74px;
-    min-width: 74px;
-    min-height: 74px;
-  }
-
-  .pickup-button {
-    width: 88px;
-    min-width: 88px;
-    height: 62px;
-    min-height: 62px;
-    padding: 6px;
-    font-size: 10px;
-  }
-
-  .shoot-button {
-    width: 98px;
-    height: 98px;
-    min-width: 98px;
-    min-height: 98px;
-    font-size: 14px;
-  }
-}
-
+  
