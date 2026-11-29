@@ -1531,59 +1531,40 @@ updateObstacles() {
   }
 
   bind() {
-    document.addEventListener("pointerdown", () => {
-  if (!this.playing && this.musicOn) {
-    this.playAudio();
-  }
-}, { once: true });
-    this.setupJoystick();
-    this.setupCameraControls();
-    this.setupActionButtons();
+  this.makeAudio();
 
-    const start = this.$("start");
-    const pause = this.$("pauseBtn");
-    const resume = this.$("resumeBtn");
-    const restart = this.$("restartBtn");
-    const retry = this.$("retry");
-    const music = this.$("musicToggle");
+  // Attempt music immediately on lobby startup.
+  this.playAudio();
 
-    if (start) {
-      start.addEventListener("click", event => {
-        this.startGame(event);
-      });
-    }
+  // Retry until the browser allows audio playback.
+  const unlockLobbyMusic = () => {
+    if (!this.musicOn) return;
 
-    if (pause) {
-      pause.addEventListener("click", () => {
-        this.pauseGame();
-      });
-    }
+    this.playAudio().then(started => {
+      if (started) {
+        document.removeEventListener(
+          "pointerdown",
+          unlockLobbyMusic
+        );
+        document.removeEventListener(
+          "keydown",
+          unlockLobbyMusic
+        );
+      }
+    });
+  };
 
-    if (resume) {
-      resume.addEventListener("click", () => {
-        this.resumeGame();
-      });
-    }
+  document.addEventListener(
+    "pointerdown",
+    unlockLobbyMusic
+  );
 
-    if (restart) {
-      restart.addEventListener("click", () => {
-        this.restartGame();
-      });
-    }
+  document.addEventListener(
+    "keydown",
+    unlockLobbyMusic
+  );
 
-    if (retry) {
-      retry.addEventListener("click", () => {
-        this.restartGame();
-      });
-    }
-
-    if (music) {
-      music.addEventListener("click", () => {
-        this.toggleMusic();
-      });
-    }
-  }
-
+  this.setupJoystick();
   
 update(dt, time) {
   if (!this.playing || this.paused || this.gameOver) return;
