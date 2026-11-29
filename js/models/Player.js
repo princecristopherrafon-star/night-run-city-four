@@ -159,17 +159,19 @@ export default class Player {
     const previousX = this.x;
     const previousZ = this.z;
 
-    this.x = THREE.MathUtils.clamp(
-      this.x,
-      -55,
-      55
-    );
+    
+this.x = THREE.MathUtils.clamp(
+  this.x,
+  -74,
+  74
+);
 
-    this.z = THREE.MathUtils.clamp(
-      this.z,
-      -65,
-      65
-    );
+this.z = THREE.MathUtils.clamp(
+  this.z,
+  -74,
+  74
+);
+    
 
     if (this.x !== previousX) {
       this.velocity.x = 0;
