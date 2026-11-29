@@ -50,6 +50,11 @@ body {
   -webkit-user-select: none;
 }
 
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
 #game {
   position: fixed;
   inset: 0;
@@ -65,7 +70,9 @@ body {
   touch-action: none;
 }
 
-/* ===== HUD ===== */
+/* =================================
+   GAME HUD
+================================= */
 
 #hud {
   position: fixed;
@@ -84,11 +91,9 @@ body {
   border: 1px solid #ffffff35;
   background: linear-gradient(145deg,#343a3e,#14181b);
   color: #f3f3f3;
-  box-shadow:
-    0 7px 18px #0009,
-    inset 0 1px 0 #ffffff20;
+  box-shadow: 0 7px 18px #0009,inset 0 1px 0 #ffffff20;
   backdrop-filter: blur(8px);
-  transition: transform .12s, background .12s;
+  transition: transform .12s,background .12s;
 }
 
 #hud .action:active {
@@ -123,6 +128,8 @@ body {
   right: 14px;
 }
 
+/* WEAPON HUD */
+
 #weaponHUD {
   position: absolute;
   left: 16px;
@@ -149,9 +156,43 @@ body {
 }
 
 #weaponAmmo {
-  color: #ffffff;
+  color: #fff;
   font-weight: 900;
 }
+
+/* WEAPON INVENTORY AREA */
+
+#weaponInventory {
+  position: absolute;
+  left: 16px;
+  top: calc(env(safe-area-inset-top) + 105px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 230px;
+  pointer-events: auto;
+}
+
+.weapon-slot {
+  min-width: 62px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #ffffff40;
+  border-radius: 7px;
+  background: #111619ef;
+  color: #f1f1ed;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.weapon-slot.active {
+  border: 2px solid #f0a34d;
+  color: #f0a34d;
+  background: #382414ed;
+}
+
+/* CROSSHAIR */
 
 #cross {
   position: absolute;
@@ -193,57 +234,59 @@ body {
   pointer-events: none;
 }
 
-/* ===== JOYSTICK ===== */
+/* =================================
+   BIGGER JOYSTICK
+================================= */
 
 #joystick {
   position: absolute;
   left: 18px;
   bottom: calc(env(safe-area-inset-bottom) + 25px);
-  width: 148px;
-  height: 148px;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
   border: 2px solid #d6d6d64d;
   background: radial-gradient(circle,#555b6030,#111619a8);
-  box-shadow:
-    inset 0 0 25px #0009,
-    0 6px 20px #0008;
+  box-shadow: inset 0 0 25px #0009,0 6px 20px #0008;
   pointer-events: auto;
   touch-action: none;
 }
 
 #stick {
   position: absolute;
-  width: 58px;
-  height: 58px;
-  left: 45px;
-  top: 45px;
+  width: 76px;
+  height: 76px;
+  left: 50%;
+  top: 50%;
+  margin-left: -38px;
+  margin-top: -38px;
   border-radius: 50%;
   border: 2px solid #ffffff70;
   background: linear-gradient(145deg,#737b80,#252b2f);
-  box-shadow:
-    0 5px 14px #000b,
-    inset 0 1px 2px #ffffff55;
+  box-shadow: 0 5px 14px #000b,inset 0 1px 2px #ffffff55;
   pointer-events: none;
 }
 
-/* ===== ACTION BUTTONS ===== */
+/* =================================
+   BIGGER ACTION BUTTONS
+================================= */
 
 #hud .action:not(#pauseBtn):not(#pickupBtn) {
-  width: 84px;
-  height: 84px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 10px;
+  gap: 5px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 1px;
 }
 
 #jump {
-  right: 112px;
+  right: 132px;
   bottom: calc(env(safe-area-inset-bottom) + 30px);
 }
 
@@ -257,25 +300,23 @@ body {
 #shootBtn {
   display: none;
   right: 18px;
-  bottom: calc(env(safe-area-inset-bottom) + 124px);
-  width: 84px;
-  height: 84px;
+  bottom: calc(env(safe-area-inset-bottom) + 145px);
+  width: 100px;
+  height: 100px;
   border: 2px solid #f09a3e !important;
   background: linear-gradient(145deg,#75431f,#24170e) !important;
   color: #ffc078 !important;
-  box-shadow:
-    0 0 0 5px #e58b321c,
-    0 8px 22px #000b;
+  box-shadow: 0 0 0 5px #e58b321c,0 8px 22px #000b;
 }
 
 #pickupBtn {
   display: none;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 128px);
+  bottom: calc(env(safe-area-inset-bottom) + 150px);
   transform: translateX(-50%);
   width: auto;
   min-width: 116px;
-  height: 48px;
+  height: 52px;
   padding: 0 18px;
   border-radius: 10px;
   border: 1px solid #f0a34d !important;
@@ -287,13 +328,13 @@ body {
 
 #hud .control-icon {
   display: block;
-  font-size: 29px;
+  font-size: 36px;
   line-height: 1;
 }
 
 #hud .control-label {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.2px;
 }
 
@@ -301,24 +342,22 @@ body {
   position: absolute;
   right: 15px;
   top: calc(env(safe-area-inset-top) + 65px);
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 8px;
-  font-size: 19px;
+  font-size: 21px;
 }
 
-/* ===== EFFECTS ===== */
+/* =================================
+   SCREEN EFFECTS
+================================= */
 
 #vignette {
   position: fixed;
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse,
-    transparent 30%,
-    #000b 100%
-  );
+  background: radial-gradient(ellipse,transparent 30%,#000b 100%);
 }
 
 #grain {
@@ -339,62 +378,67 @@ body {
   height: 54px;
   margin: -27px 0 0 -27px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #fff 0%,
-    #fff4a6 18%,
-    #ff9a35 40%,
-    transparent 72%
-  );
+  background: radial-gradient(circle,#fff 0%,#fff4a6 18%,#ff9a35 40%,transparent 72%);
   filter: blur(2px);
   opacity: 0;
   transform: scale(.45);
   pointer-events: none;
-  transition: opacity .05s, transform .05s;
+  transition: opacity .05s,transform .05s;
 }
 
-/* ===== MAIN MENU ===== */
+/* =================================
+   FULL SCREEN TACTICAL LOBBY
+================================= */
 
 #menu {
   position: fixed;
   inset: 0;
   z-index: 10;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: clamp(22px,5vw,70px);
   overflow-y: auto;
   background:
-    linear-gradient(90deg,rgba(5,8,10,.96),rgba(5,8,10,.68)),
-    linear-gradient(0deg,#080b0ddd,#11161988);
+    linear-gradient(90deg,rgba(5,8,10,.96) 0%,rgba(5,8,10,.72) 48%,rgba(5,8,10,.35) 100%),
+    radial-gradient(ellipse at 75% 45%,#59402755,transparent 55%),
+    linear-gradient(135deg,#20282d,#080b0e 70%);
 }
 
+/* Remove the old window appearance */
+
 #menu .panel {
-  width: min(520px,92%);
-  padding: 32px 26px;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  padding: 20px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   text-align: left;
-  background: rgba(17,22,25,.96);
-  border: 1px solid #ffffff24;
-  border-left: 4px solid #e58b32;
-  border-radius: 5px;
-  box-shadow: 0 20px 70px #000c;
 }
 
 #menu .kicker {
   color: #e58b32;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
 }
 
 #menu .logo {
-  margin: 22px 0 16px;
+  max-width: 720px;
+  margin: 24px 0 15px;
   color: #f1f1ed;
-  font-size: clamp(32px,8vw,55px);
-  line-height: .98;
+  font-size: clamp(42px,9vw,100px);
+  line-height: .95;
   font-weight: 1000;
-  letter-spacing: -2px;
+  letter-spacing: -4px;
   overflow-wrap: anywhere;
+  text-shadow: 0 8px 35px #000;
 }
 
 #menu .logo span {
@@ -403,88 +447,97 @@ body {
 
 #menu .mission-tag {
   display: inline-block;
-  margin-bottom: 16px;
-  padding: 7px 10px;
+  width: fit-content;
+  margin-bottom: 20px;
+  padding: 9px 14px;
   color: #f0a34d;
-  background: #e58b321c;
-  border: 1px solid #e58b3255;
-  font-size: 10px;
+  background: #e58b3220;
+  border: 1px solid #e58b3270;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 2px;
 }
 
 #menu .subtitle {
-  color: #b9c0c2;
-  font-size: 13px;
-  line-height: 1.7;
-  margin-bottom: 20px;
+  max-width: 480px;
+  color: #c0c6c8;
+  font-size: 15px;
+  line-height: 1.8;
+  margin-bottom: 24px;
 }
 
 #menu .mission-status {
-  margin: 22px 0;
+  margin: 15px 0 30px;
   color: #d6d9d8;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.5px;
 }
 
 #menu .status-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
   border-radius: 50%;
   background: #e58b32;
-  box-shadow: 0 0 10px #e58b32;
+  box-shadow: 0 0 12px #e58b32;
 }
 
-#menu .primary,
-#caught .primary {
-  width: 100%;
-  min-height: 54px;
+#menu .primary {
+  width: min(330px,100%);
+  min-height: 62px;
   color: #171717;
   background: linear-gradient(135deg,#f2a34d,#c86c24);
   border: 1px solid #ffc078;
-  border-radius: 4px;
-  font-size: 13px;
+  border-radius: 3px;
+  font-size: 14px;
   font-weight: 1000;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 8px 30px #0008;
+}
+
+#menu .primary:active {
+  transform: scale(.97);
+}
+
+#menu .secondary {
+  width: min(330px,100%);
+  min-height: 48px;
+  margin-top: 12px;
+  color: #ddd;
+  background: #171d21cc;
+  border: 1px solid #ffffff35;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 900;
   letter-spacing: 1.5px;
   cursor: pointer;
 }
 
-#menu .secondary {
-  width: 100%;
-  min-height: 45px;
-  margin-top: 10px;
-  color: #d2d5d5;
-  background: #252c30;
-  border: 1px solid #ffffff25;
-  border-radius: 4px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  cursor: pointer;
-}
-
 #menu .small {
-  margin-top: 22px;
+  margin-top: 28px;
   color: #929a9d;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.8;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
 }
 
 #menu .credit {
-  margin-top: 16px;
+  margin-top: 18px;
   color: #737d81;
-  font-size: 9px;
-  letter-spacing: 1px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
 }
 
 #menu .credit b {
   color: #d9d9d5;
 }
 
-/* ===== PAUSE MENU ===== */
+/* =================================
+   PAUSE MENU
+================================= */
 
 #pauseLayer,
 #caught {
@@ -543,16 +596,12 @@ body {
   border: 1px solid #ffffff25;
 }
 
-/* ===== GAME OVER ===== */
+/* =================================
+   GAME OVER
+================================= */
 
 #caught {
-  background:
-    radial-gradient(
-      ellipse at center,
-      #3b100f 0%,
-      #160b0b 48%,
-      #050607 100%
-    );
+  background: radial-gradient(ellipse at center,#3b100f 0%,#160b0b 48%,#050607 100%);
 }
 
 .death-panel {
@@ -575,10 +624,7 @@ body {
   font-weight: 1000;
   line-height: .95;
   letter-spacing: -3px;
-  text-shadow:
-    0 0 10px #ff332b,
-    0 0 35px #ff171799,
-    0 0 75px #ff171755;
+  text-shadow: 0 0 10px #ff332b,0 0 35px #ff171799,0 0 75px #ff171755;
   animation: deathPulse 1.4s infinite alternate;
 }
 
@@ -597,6 +643,18 @@ body {
   letter-spacing: 2px;
 }
 
+#caught .primary {
+  width: 100%;
+  min-height: 54px;
+  color: #171717;
+  background: linear-gradient(135deg,#f2a34d,#c86c24);
+  border: 1px solid #ffc078;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 1000;
+  letter-spacing: 1.5px;
+}
+
 @keyframes deathPulse {
   from {
     transform: scale(1);
@@ -608,7 +666,9 @@ body {
   }
 }
 
-/* ===== TOAST ===== */
+/* =================================
+   TOAST
+================================= */
 
 #toast {
   position: fixed;
@@ -629,7 +689,34 @@ body {
   transition: opacity .2s;
 }
 
-/* ===== RESPONSIVE ===== */
+/* =================================
+   MOBILE LOBBY
+================================= */
+
+@media(max-width:600px) {
+  #menu {
+    padding: 25px;
+    background:
+      linear-gradient(90deg,#080b0ef5,#080b0ebd),
+      radial-gradient(ellipse at 80% 35%,#79502b55,transparent 65%),
+      #080b0e;
+  }
+
+  #menu .panel {
+    justify-content: center;
+  }
+
+  #menu .logo {
+    font-size: clamp(42px,12vw,68px);
+    letter-spacing: -2px;
+  }
+
+  #menu .subtitle {
+    font-size: 13px;
+  }
+}
+
+/* SMALL PHONES: KEEP CONTROLS BIG */
 
 @media(max-width:390px) {
   #weaponHUD {
@@ -638,42 +725,76 @@ body {
     gap: 7px;
   }
 
+  #weaponInventory {
+    top: calc(env(safe-area-inset-top) + 102px);
+    max-width: 190px;
+  }
+
+  #joystick {
+    width: 160px;
+    height: 160px;
+    left: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 20px);
+  }
+
+  #stick {
+    width: 68px;
+    height: 68px;
+    margin-left: -34px;
+    margin-top: -34px;
+  }
+
   #hud .action:not(#pauseBtn):not(#pickupBtn) {
-    width: 76px;
-    height: 76px;
+    width: 88px;
+    height: 88px;
+  }
+
+  #hud .control-icon {
+    font-size: 32px;
+  }
+
+  #hud .control-label {
+    font-size: 10px;
   }
 
   #jump {
-    right: 100px;
+    right: 108px;
   }
 
   #sprint {
-    right: 12px;
+    right: 10px;
   }
 
   #shootBtn {
-    width: 76px;
-    height: 76px;
-    right: 12px;
+    width: 88px;
+    height: 88px;
+    right: 10px;
+    bottom: calc(env(safe-area-inset-bottom) + 130px);
   }
 
-  #menu .panel {
-    padding: 25px 19px;
+  #menu {
+    padding: 20px;
   }
 }
 
+/* SHORT SCREENS */
+
 @media(max-height:500px) {
+  #menu {
+    padding: 15px 25px;
+  }
+
   #menu .panel {
-    padding: 17px 20px;
+    justify-content: center;
   }
 
   #menu .logo {
-    margin: 12px 0;
-    font-size: 34px;
+    margin: 10px 0;
+    font-size: 42px;
   }
 
   #menu .mission-status {
-    margin: 12px 0;
+    margin: 8px 0 15px;
   }
 
   #menu .small {
@@ -685,14 +806,14 @@ body {
 
 <body>
 
-<!-- ===== GAME WORLD ===== -->
+<!-- GAME WORLD -->
 
 <div id="game"></div>
 <div id="vignette"></div>
 <div id="weaponFlash"></div>
 <div id="grain"></div>
 
-<!-- ===== GAME HUD ===== -->
+<!-- GAME HUD -->
 
 <div id="hud">
 
@@ -706,6 +827,8 @@ body {
     <span id="weaponName">NO WEAPON</span>
     <span id="weaponAmmo">AMMO --</span>
   </div>
+
+  <div id="weaponInventory"></div>
 
   <div id="cross"></div>
 
@@ -743,7 +866,7 @@ body {
 
 <div id="toast"></div>
 
-<!-- ===== PAUSE MENU ===== -->
+<!-- PAUSE MENU -->
 
 <div id="pauseLayer">
   <div class="panel">
@@ -754,7 +877,7 @@ body {
   </div>
 </div>
 
-<!-- ===== MAIN MENU ===== -->
+<!-- FULL SCREEN MAIN LOBBY -->
 
 <div id="menu">
   <div class="panel">
@@ -801,7 +924,7 @@ body {
   </div>
 </div>
 
-<!-- ===== GAME OVER ===== -->
+<!-- GAME OVER -->
 
 <div id="caught">
   <div class="death-panel">
@@ -829,7 +952,7 @@ body {
   </div>
 </div>
 
-<!-- ===== ERROR REPORTING ===== -->
+<!-- ERROR REPORTING -->
 
 <script>
 window.addEventListener("error", function(event) {
@@ -841,7 +964,7 @@ window.addEventListener("unhandledrejection", function(event) {
 });
 </script>
 
-<!-- ===== GAME ENGINE ===== -->
+<!-- GAME ENGINE -->
 
 <script type="module" src="./js/main.js"></script>
 
