@@ -4,25 +4,124 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#111619">
-<meta name="description" content="YUDIPARTMENT - Tactical 3D Combat">
-<title>YUDIPARTMENT</title>
 
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#111619">
+<meta name="description" content="YUDIPARTMENT - Tactical 3D Combat Arena">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<title>YUDIPARTMENT | Tactical Combat Arena</title>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./css/style.css">
 
 <style>
 :root {
   --tactical-orange: #e58b32;
   --tactical-dark: #111619;
-  --tactical-panel: rgba(17,22,25,.9);
+  --tactical-panel: rgba(17,22,25,.94);
   --tactical-white: #f1f1ed;
   --tactical-gray: #a8afb2;
 }
 
-/* ===== WEAPON HUD ===== */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080b0e;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #879198;
+}
+
+#game canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ===== HUD ===== */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  pointer-events: none;
+}
+
+#hud .action {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid #ffffff35;
+  background: linear-gradient(145deg,#343a3e,#14181b);
+  color: #f3f3f3;
+  box-shadow:
+    0 7px 18px #0009,
+    inset 0 1px 0 #ffffff20;
+  backdrop-filter: blur(8px);
+  transition: transform .12s, background .12s;
+}
+
+#hud .action:active {
+  transform: scale(.92);
+  background: #a65f28;
+}
+
+.pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  padding: 8px 12px;
+  border: 1px solid #ffffff25;
+  border-radius: 5px;
+  background: #111619dc;
+  color: #f1f1ed;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+#distance {
+  left: 14px;
+}
+
+#status {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#stamina {
+  right: 14px;
+}
 
 #weaponHUD {
   position: absolute;
@@ -54,29 +153,47 @@
   font-weight: 900;
 }
 
-/* ===== HUD BUTTONS ===== */
-
-#hud .action {
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  border: 1px solid #ffffff35;
-  background: linear-gradient(145deg,#343a3e,#14181b);
-  color: #f3f3f3;
-  box-shadow:
-    0 7px 18px #0009,
-    inset 0 1px 0 #ffffff20;
-  backdrop-filter: blur(8px);
-  transition: transform .12s, background .12s;
+#cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  box-shadow: 0 0 5px #000;
 }
 
-#hud .action:active {
-  transform: scale(.92);
-  background: #a65f28;
+#warning {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ff5b45;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-align: center;
+  opacity: 0;
+  text-shadow: 0 2px 8px #000;
+  white-space: nowrap;
 }
 
-/* ===== MOVEMENT JOYSTICK ===== */
+#bottomhint {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #d0d0d080;
+  font-size: 8px;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 5px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ===== JOYSTICK ===== */
 
 #joystick {
   position: absolute;
@@ -137,8 +254,6 @@
   color: #f0a34d !important;
 }
 
-/* ===== SHOOT BUTTON ===== */
-
 #shootBtn {
   display: none;
   right: 18px;
@@ -152,8 +267,6 @@
     0 0 0 5px #e58b321c,
     0 8px 22px #000b;
 }
-
-/* ===== PICKUP BUTTON ===== */
 
 #pickupBtn {
   display: none;
@@ -172,8 +285,6 @@
   font-weight: 900;
 }
 
-/* ===== ICONS AND LABELS ===== */
-
 #hud .control-icon {
   display: block;
   font-size: 29px;
@@ -186,11 +297,37 @@
   letter-spacing: 1.2px;
 }
 
-/* ===== OTHER HUD ELEMENTS ===== */
+#pauseBtn {
+  position: absolute;
+  right: 15px;
+  top: calc(env(safe-area-inset-top) + 65px);
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 19px;
+}
 
-#bottomhint {
-  color: #d0d0d080;
-  text-shadow: 0 2px 5px #000;
+/* ===== EFFECTS ===== */
+
+#vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse,
+    transparent 30%,
+    #000b 100%
+  );
+}
+
+#grain {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 }
 
 #weaponFlash {
@@ -216,9 +353,17 @@
   transition: opacity .05s, transform .05s;
 }
 
-/* ===== YUDIPARTMENT MAIN MENU ===== */
+/* ===== MAIN MENU ===== */
 
 #menu {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
   background:
     linear-gradient(90deg,rgba(5,8,10,.96),rgba(5,8,10,.68)),
     linear-gradient(0deg,#080b0ddd,#11161988);
@@ -249,7 +394,6 @@
   line-height: .98;
   font-weight: 1000;
   letter-spacing: -2px;
-  text-shadow: none;
   overflow-wrap: anywhere;
 }
 
@@ -294,7 +438,8 @@
   box-shadow: 0 0 10px #e58b32;
 }
 
-#menu .primary {
+#menu .primary,
+#caught .primary {
   width: 100%;
   min-height: 54px;
   color: #171717;
@@ -304,11 +449,12 @@
   font-size: 13px;
   font-weight: 1000;
   letter-spacing: 1.5px;
-  box-shadow: 0 8px 24px #e58b3228;
+  cursor: pointer;
 }
 
 #menu .secondary {
   width: 100%;
+  min-height: 45px;
   margin-top: 10px;
   color: #d2d5d5;
   background: #252c30;
@@ -316,6 +462,7 @@
   border-radius: 4px;
   font-size: 10px;
   letter-spacing: 1px;
+  cursor: pointer;
 }
 
 #menu .small {
@@ -337,7 +484,66 @@
   color: #d9d9d5;
 }
 
-/* ===== YUDIPARTMENT DEATH SCREEN ===== */
+/* ===== PAUSE MENU ===== */
+
+#pauseLayer,
+#caught {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: #05070bf2;
+  text-align: center;
+}
+
+#pauseLayer .panel {
+  width: min(420px,95%);
+  padding: 30px 22px;
+  background: #111619;
+  border: 1px solid #ffffff25;
+  border-left: 4px solid #e58b32;
+}
+
+#pauseLayer .kicker {
+  color: #e58b32;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+#pauseLayer .logo {
+  margin: 20px 0;
+  color: #f1f1ed;
+  font-size: 40px;
+  font-weight: 1000;
+}
+
+#pauseLayer .primary,
+#pauseLayer .secondary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border-radius: 4px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+#pauseLayer .primary {
+  color: #171717;
+  background: linear-gradient(135deg,#f2a34d,#c86c24);
+  border: 1px solid #ffc078;
+}
+
+#pauseLayer .secondary {
+  color: #ddd;
+  background: #252c30;
+  border: 1px solid #ffffff25;
+}
+
+/* ===== GAME OVER ===== */
 
 #caught {
   background:
@@ -347,7 +553,6 @@
       #160b0b 48%,
       #050607 100%
     );
-  text-align: center;
 }
 
 .death-panel {
@@ -392,15 +597,6 @@
   letter-spacing: 2px;
 }
 
-#caught .primary {
-  width: 100%;
-  max-width: 320px;
-  color: #171717;
-  background: linear-gradient(135deg,#f2a34d,#c86c24);
-  border: 1px solid #ffc078;
-  border-radius: 4px;
-}
-
 @keyframes deathPulse {
   from {
     transform: scale(1);
@@ -412,7 +608,28 @@
   }
 }
 
-/* ===== SMALL MOBILE SCREENS ===== */
+/* ===== TOAST ===== */
+
+#toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  background: #07131de8;
+  border: 1px solid #e58b3266;
+  border-radius: 5px;
+  color: #f2a34d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+/* ===== RESPONSIVE ===== */
 
 @media(max-width:390px) {
   #weaponHUD {
@@ -444,10 +661,31 @@
     padding: 25px 19px;
   }
 }
+
+@media(max-height:500px) {
+  #menu .panel {
+    padding: 17px 20px;
+  }
+
+  #menu .logo {
+    margin: 12px 0;
+    font-size: 34px;
+  }
+
+  #menu .mission-status {
+    margin: 12px 0;
+  }
+
+  #menu .small {
+    margin-top: 12px;
+  }
+}
 </style>
 </head>
 
 <body>
+
+<!-- ===== GAME WORLD ===== -->
 
 <div id="game"></div>
 <div id="vignette"></div>
@@ -516,7 +754,7 @@
   </div>
 </div>
 
-<!-- ===== YUDIPARTMENT MAIN MENU ===== -->
+<!-- ===== MAIN MENU ===== -->
 
 <div id="menu">
   <div class="panel">
@@ -595,16 +833,18 @@
 
 <script>
 window.addEventListener("error", function(event) {
-  alert("JAVASCRIPT ERROR: " + event.message);
+  console.error("YUDIPARTMENT ERROR:", event.error || event.message);
 });
 
 window.addEventListener("unhandledrejection", function(event) {
-  alert("MODULE ERROR: " + event.reason);
+  console.error("YUDIPARTMENT MODULE ERROR:", event.reason);
 });
 </script>
+
+<!-- ===== GAME ENGINE ===== -->
 
 <script type="module" src="./js/main.js"></script>
 
 </body>
-    </html>
-    
+  </html>
+  
