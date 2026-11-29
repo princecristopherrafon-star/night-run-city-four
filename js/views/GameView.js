@@ -59,12 +59,12 @@ export default class GameView {
     this.camera.position.set(0, 5, 12);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       powerPreference: "high-performance"
     });
 
     this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 1.7)
+      Math.min(window.devicePixelRatio || 1, 1)
     );
 
     this.renderer.setSize(
@@ -72,7 +72,7 @@ export default class GameView {
       window.innerHeight
     );
 
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
