@@ -14,6 +14,8 @@ export default class AudioManager {
 
     this.initialized = false;
     this.controller = null;
+    this.boundVisibilityHandler = null;
+    this.boundPageHideHandler = null;
   }
 
   // ==========================================
@@ -34,7 +36,7 @@ export default class AudioManager {
     this.bgMusic.addEventListener("error", () => {
       console.error(
         "CS FIRE: Background music failed to load.",
-        this.bgMusic.error
+        this.bgMusic?.error
       );
     });
 
@@ -114,7 +116,6 @@ export default class AudioManager {
       this.updateEnemySounds(controller);
     };
 
-    // Use one consistent control binding system.
     controller.bind = () => {
       this.bindController(controller);
     };
@@ -129,9 +130,10 @@ export default class AudioManager {
   bindController(controller) {
     this.makeAudio();
 
+    // Bind the normal game buttons first.
     controller.setupButtons();
 
-    // Replace the old music button listener.
+    // Replace the controller's original music listener.
     const oldButton =
       document.getElementById("musicBtn");
 
@@ -144,7 +146,6 @@ export default class AudioManager {
 
       musicButton.addEventListener("click", () => {
         this.setMusicEnabled(!this.musicOn);
-
         this.updateMusicButton(musicButton);
       });
     }
@@ -153,28 +154,49 @@ export default class AudioManager {
     controller.setupCameraControls();
     controller.setupKeyboardControls();
 
+    // Remove previous listeners if bind is called again.
+    if (this.boundVisibilityHandler) {
+      document.removeEventListener(
+        "visibilitychange",
+        this.boundVisibilityHandler
+      );
+    }
+
+    if (this.boundPageHideHandler) {
+      window.removeEventListener(
+        "pagehide",
+        this.boundPageHideHandler
+      );
+    }
+
+    this.boundVisibilityHandler = () => {
+      if (document.hidden) {
+        if (
+          controller.playing &&
+          !controller.paused
+        ) {
+          controller.pause();
+        }
+
+        this.pauseAllMusic();
+      }
+    };
+
+    this.boundPageHideHandler = () => {
+      this.pauseAllMusic();
+    };
+
     document.addEventListener(
       "visibilitychange",
-      () => {
-        if (document.hidden) {
-          if (
-            controller.playing &&
-            !controller.paused
-          ) {
-            controller.pause();
-          }
-
-          this.pauseAllMusic();
-        }
-      }
+      this.boundVisibilityHandler
     );
 
-    window.addEventListener("pagehide", () => {
-      this.pauseAllMusic();
-    });
+    window.addEventListener(
+      "pagehide",
+      this.boundPageHideHandler
+    );
 
-    // No automatic music playback.
-    // The user starts music from the menu.
+    // Music starts only after the user presses MUSIC ON.
   }
 
   updateMusicButton(button) {
@@ -204,7 +226,8 @@ export default class AudioManager {
       !controller ||
       controller.playing ||
       controller.paused ||
-      controller.gameOver
+      controller.gameOver ||
+      document.hidden
     ) {
       this.pauseLobbyMusic();
       return;
@@ -228,11 +251,9 @@ export default class AudioManager {
     if (!this.bgMusic) return;
 
     this.bgMusic.pause();
+    this.bgMusic.currentTime =
+      this.bgMusic.currentTime || 0;
   }
-
-  // ==========================================
-  // STOP MUSIC AND ENEMY AUDIO
-  // ==========================================
 
   pauseAllMusic() {
     this.pauseLobbyMusic();
@@ -271,6 +292,11 @@ export default class AudioManager {
     }
   }
 
+  // Backward-compatible method name.
+  setEnabled(enabled) {
+    this.setMusicEnabled(enabled);
+  }
+
   // ==========================================
   // GAMEPLAY SOUND INITIALIZATION
   // ==========================================
@@ -287,7 +313,6 @@ export default class AudioManager {
         console.warn(
           "CS FIRE: Web Audio is not supported."
         );
-
         return;
       }
 
@@ -321,9 +346,7 @@ export default class AudioManager {
         this.droneOsc.frequency.value = 42;
 
         this.droneOsc.connect(filter);
-
         filter.connect(this.ambientGain);
-
         this.ambientGain.connect(this.masterGain);
 
         this.droneOsc.start();
@@ -340,13 +363,9 @@ export default class AudioManager {
 
     this.resumeContext();
 
-    // Background music must never play during gameplay.
+    // Menu background music must stop during gameplay.
     this.pauseLobbyMusic();
   }
-
-  // ==========================================
-  // RESUME AUDIO CONTEXT
-  // ==========================================
 
   resumeContext() {
     if (
@@ -372,7 +391,6 @@ export default class AudioManager {
     volume = 0.35,
     type = "sawtooth"
   ) {
-    // Gameplay effects are independent of menu music.
     if (
       !this.effectsOn ||
       !this.context ||
@@ -483,7 +501,9 @@ export default class AudioManager {
     );
 
     this.ambientGain.gain.setTargetAtTime(
-      this.effectsOn ? 0.025 + danger * 0.035 : 0,
+      this.effectsOn
+        ? 0.025 + danger * 0.035
+        : 0,
       now,
       0.12
     );
@@ -571,6 +591,22 @@ export default class AudioManager {
   destroy() {
     this.pauseAllMusic();
 
+    if (this.boundVisibilityHandler) {
+      document.removeEventListener(
+        "visibilitychange",
+        this.boundVisibilityHandler
+      );
+      this.boundVisibilityHandler = null;
+    }
+
+    if (this.boundPageHideHandler) {
+      window.removeEventListener(
+        "pagehide",
+        this.boundPageHideHandler
+      );
+      this.boundPageHideHandler = null;
+    }
+
     if (this.droneOsc) {
       try {
         this.droneOsc.stop();
@@ -585,7 +621,9 @@ export default class AudioManager {
       this.context = null;
     }
 
+    this.masterGain = null;
+    this.ambientGain = null;
     this.initialized = false;
   }
-      }
-
+  }
+    
