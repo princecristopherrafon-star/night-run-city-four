@@ -1,13 +1,10 @@
 
-const CACHE_NAME = "cs-fire-v1";
+const CACHE_NAME = "cs-fire-v2";
 
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon.svg",
   "./css/style.css",
   "./js/main.js",
   "./js/models/Player.js",
@@ -19,26 +16,61 @@ const CORE_FILES = [
   "./js/controllers/GameController.js"
 ];
 
+// Install and cache available files individually.
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_FILES))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+
+      const results = await Promise.allSettled(
+        CORE_FILES.map(async file => {
+          const response = await fetch(file, {
+            cache: "reload"
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `Failed to cache ${file}: ${response.status}`
+            );
+          }
+
+          await cache.put(file, response);
+        })
+      );
+
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.warn(
+            "CS FIRE cache skipped:",
+            CORE_FILES[index],
+            result.reason
+          );
+        }
+      });
+
+      await self.skipWaiting();
+    })()
   );
 });
 
+// Remove old CS FIRE caches and activate the new worker.
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key.startsWith("cs-fire-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
+      );
+
+      await self.clients.claim();
+    })()
   );
 });
 
+// Handle same-origin GET requests.
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -46,34 +78,80 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
+  // Leave external requests, including the Three.js CDN,
+  // to the browser's normal network handling.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response.ok) {
-          const copy = response.clone();
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
 
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(request, copy);
-          });
+      // Navigation: try network first, then cached page.
+      if (request.mode === "navigate") {
+        try {
+          const response = await fetch(request);
+
+          if (response.ok) {
+            await cache.put("./index.html", response.clone());
+          }
+
+          return response;
+        } catch (error) {
+          const cachedPage = await cache.match("./index.html");
+
+          if (cachedPage) return cachedPage;
+
+          return new Response(
+            "CS FIRE is offline. Please reconnect and try again.",
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8"
+              }
+            }
+          );
+        }
+      }
+
+      // Static resources: use cache first.
+      const cachedResponse = await cache.match(request);
+
+      if (cachedResponse) {
+        // Update the cache in the background.
+        event.waitUntil(
+          fetch(request)
+            .then(response => {
+              if (response.ok) {
+                return cache.put(request, response.clone());
+              }
+            })
+            .catch(() => {})
+        );
+
+        return cachedResponse;
+      }
+
+      // Resource not cached: try the network.
+      try {
+        const response = await fetch(request);
+
+        if (response.ok) {
+          await cache.put(request, response.clone());
         }
 
         return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-
-        if (cached) return cached;
-
-        if (request.mode === "navigate") {
-          return caches.match("./index.html");
-        }
-
-        return new Response("Offline resource unavailable", {
-          status: 503,
-          statusText: "Offline"
-        });
-      })
+      } catch (error) {
+        return new Response(
+          "Resource unavailable offline.",
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8"
+            }
+          }
+        );
+      }
+    })()
   );
 });
+  
