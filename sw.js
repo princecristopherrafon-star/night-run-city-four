@@ -1,10 +1,13 @@
 
-const CACHE_NAME = "cs-fire-v3";
+const CACHE_NAME = "cs-fire-v4";
 
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon.svg",
   "./css/style.css",
   "./js/main.js",
 
@@ -72,6 +75,11 @@ self.addEventListener("activate", event => {
       );
 
       await self.clients.claim();
+
+      console.log(
+        "CS FIRE Service Worker activated:",
+        CACHE_NAME
+      );
     })()
   );
 });
@@ -101,7 +109,6 @@ self.addEventListener("fetch", event => {
           }
 
           return response;
-
         } catch (error) {
           const cachedPage = await cache.match(
             "./index.html"
@@ -152,7 +159,6 @@ self.addEventListener("fetch", event => {
         }
 
         return response;
-
       } catch (error) {
         return new Response(
           "Resource unavailable offline.",
@@ -168,3 +174,4 @@ self.addEventListener("fetch", event => {
     })()
   );
 });
+    
