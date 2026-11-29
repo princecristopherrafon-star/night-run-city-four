@@ -1274,40 +1274,65 @@ makeRamp(0, -31, -39, 6.325, 7);
   }
   
   
-  resetWorld() {
-    if (!this.scene) return;
+  
+resetWorld() {
+  if (!this.scene) return;
 
-    // Destroy old enemies first.
-    for (const enemy of this.enemies || []) {
-      if (enemy && typeof enemy.destroy === "function") {
-        enemy.destroy();
-      }
+  // Properly dispose old enemies.
+  for (const enemy of this.enemies || []) {
+    if (enemy && typeof enemy.dispose === "function") {
+      enemy.dispose();
     }
-
-    // Remove every generated world object.
-    // Keep only the original lights from init().
-    const permanentObjects = this.baseSceneChildren || new Set();
-
-    for (const object of [...this.scene.children]) {
-      if (!permanentObjects.has(object)) {
-        this.scene.remove(object);
-      }
-    }
-
-    // Clear old collision and world data.
-    this.enemies = [];
-    this.obstacles = [];
-    this.buildings = [];
-    this.lamps = [];
-    this.pickups = [];
-    this.landmarks = [];
-    this.floorZones = [];
-
-    // Rebuild a fresh world.
-    this.createCity();
-    this.createEnemies();
-    this.createObstacles();
   }
+
+  // Preserve the camera and original lights.
+  const permanentObjects = this.baseSceneChildren || new Set();
+
+  const geometries = new Set();
+  const materials = new Set();
+
+  // Remove old world objects and collect GPU resources.
+  for (const object of [...this.scene.children]) {
+    if (permanentObjects.has(object)) continue;
+
+    object.traverse(child => {
+      if (child.geometry) {
+        geometries.add(child.geometry);
+      }
+
+      if (child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach(material => materials.add(material));
+        } else {
+          materials.add(child.material);
+        }
+      }
+    });
+
+    this.scene.remove(object);
+  }
+
+  // Release old GPU resources.
+  geometries.forEach(geometry => geometry.dispose());
+  materials.forEach(material => material.dispose());
+
+  this.boxGeometries.clear();
+
+  // Clear old world references.
+  this.enemies = [];
+  this.obstacles = [];
+  this.buildings = [];
+  this.lamps = [];
+  this.pickups = [];
+  this.landmarks = [];
+  this.floorZones = [];
+
+  // Rebuild the arena.
+  this.createCity();
+  this.createEnemies();
+  this.createObstacles();
+}
+  
   
 createFirstPersonWeapon(type) {
   const THREE = this.THREE;
