@@ -820,9 +820,25 @@ let nearestDistance = Infinity;
           continue;
         }
 
-        const box = new this.THREE.Box3()
-          .setFromObject(enemy.group);
+        const enemyWidth =
+  enemy.picture?.scale.x || 2.4;
 
+const enemyHeight =
+  enemy.picture?.scale.y || 3.2;
+
+const box = new this.THREE.Box3()
+  .setFromCenterAndSize(
+    new this.THREE.Vector3(
+      enemy.group.position.x,
+      enemy.group.position.y + enemyHeight / 2,
+      enemy.group.position.z
+    ),
+    new this.THREE.Vector3(
+      enemyWidth,
+      enemyHeight,
+      0.8
+    )
+  );
         const point = new this.THREE.Vector3();
 
         const intersection =
