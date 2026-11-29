@@ -972,3 +972,191 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
       }
+
+/* =========================================
+   CS FIRE - BIG LANDSCAPE MOBILE CONTROLS
+   ========================================= */
+
+@media (orientation: landscape) {
+
+  /* EQUIPPED WEAPON HUD - TOP RIGHT */
+  .weapon-panel {
+    top: max(64px, calc(env(safe-area-inset-top) + 58px));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: auto;
+
+    width: 112px;
+    max-width: 112px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .weapon-information {
+    width: 100%;
+    min-width: 0;
+    min-height: 78px;
+    padding: 9px 7px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    text-align: center;
+    border: 2px solid rgba(255, 86, 61, 0.65);
+    border-radius: 10px;
+
+    background: rgba(5, 10, 18, 0.9);
+  }
+
+  .weapon-information .hud-label {
+    font-size: 8px;
+    letter-spacing: 0.7px;
+  }
+
+  .weapon-information strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  #weaponAmmo {
+    font-size: 10px;
+  }
+
+  .weapon-inventory {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .weapon-slot {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 5px;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  /* BIG LEFT JOYSTICK */
+  .joystick {
+    left: max(22px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+
+    width: clamp(145px, 42vh, 170px);
+    height: clamp(145px, 42vh, 170px);
+
+    border-width: 3px;
+  }
+
+  .joystick-knob {
+    width: clamp(66px, 20vh, 78px);
+    height: clamp(66px, 20vh, 78px);
+    border-width: 3px;
+  }
+
+  /* BIG RIGHT-SIDE ACTION BUTTONS */
+  .action-controls {
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: clamp(9px, 1.8vw, 17px);
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: clamp(78px, 23vh, 92px);
+    height: clamp(78px, 23vh, 92px);
+
+    min-width: clamp(78px, 23vh, 92px);
+    min-height: clamp(78px, 23vh, 92px);
+
+    border-radius: 50%;
+    font-size: 14px;
+  }
+
+  .pickup-button {
+    width: 104px;
+    min-width: 104px;
+    height: 72px;
+    min-height: 72px;
+
+    border-radius: 14px;
+    font-size: 12px;
+  }
+
+  .shoot-button {
+    width: clamp(108px, 31vh, 126px);
+    height: clamp(108px, 31vh, 126px);
+
+    min-width: clamp(108px, 31vh, 126px);
+    min-height: clamp(108px, 31vh, 126px);
+
+    border-width: 3px;
+    font-size: 17px;
+  }
+}
+
+/* SHORT LANDSCAPE PHONES */
+@media (orientation: landscape) and (max-height: 380px) {
+
+  .weapon-panel {
+    top: 58px;
+    right: max(10px, env(safe-area-inset-right));
+    width: 104px;
+    max-width: 104px;
+  }
+
+  .weapon-information {
+    min-height: 72px;
+  }
+
+  .joystick {
+    width: 132px;
+    height: 132px;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: 9px;
+  }
+
+  .joystick-knob {
+    width: 60px;
+    height: 60px;
+  }
+
+  .action-controls {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: 9px;
+    gap: 7px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 74px;
+    height: 74px;
+    min-width: 74px;
+    min-height: 74px;
+  }
+
+  .pickup-button {
+    width: 88px;
+    min-width: 88px;
+    height: 62px;
+    min-height: 62px;
+    padding: 6px;
+    font-size: 10px;
+  }
+
+  .shoot-button {
+    width: 98px;
+    height: 98px;
+    min-width: 98px;
+    min-height: 98px;
+    font-size: 14px;
+  }
+}
+
