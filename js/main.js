@@ -63,46 +63,54 @@ async function startGame() {
     let accumulator = 0;
     let simulationTime = 0;
 
-    function animate() {
-      requestAnimationFrame(animate);
+    
+function animate() {
+  requestAnimationFrame(animate);
 
-      const frameTime = Math.min(
-        clock.getDelta(),
-        MAX_FRAME_TIME
+  const frameTime = Math.min(
+    clock.getDelta(),
+    MAX_FRAME_TIME
+  );
+
+  try {
+    if (
+      controller.playing &&
+      !controller.paused &&
+      !controller.gameOver
+    ) {
+      accumulator = Math.min(
+        accumulator + frameTime,
+        FIXED_STEP * MAX_STEPS
       );
 
-      if (
-        controller.playing &&
-        !controller.paused &&
-        !controller.gameOver
+      let steps = 0;
+
+      while (
+        accumulator >= FIXED_STEP &&
+        steps < MAX_STEPS
       ) {
-        accumulator = Math.min(
-          accumulator + frameTime,
-          FIXED_STEP * MAX_STEPS
+        simulationTime += FIXED_STEP;
+
+        controller.update(
+          FIXED_STEP,
+          simulationTime
         );
 
-        let steps = 0;
-
-        while (
-          accumulator >= FIXED_STEP &&
-          steps < MAX_STEPS
-        ) {
-          simulationTime += FIXED_STEP;
-
-          controller.update(
-            FIXED_STEP,
-            simulationTime
-          );
-
-          accumulator -= FIXED_STEP;
-          steps++;
-        }
-      } else {
-        accumulator = 0;
+        accumulator -= FIXED_STEP;
+        steps++;
       }
-
-      view.render();
+    } else {
+      accumulator = 0;
     }
+  } catch (error) {
+    console.error("GAME UPDATE ERROR:", error);
+    accumulator = 0;
+  }
+
+  // Always render, even if a game update fails.
+  view.render();
+}
+    
 
     animate();
 
