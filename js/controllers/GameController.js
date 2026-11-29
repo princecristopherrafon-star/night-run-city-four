@@ -1066,57 +1066,74 @@ this.createPickups();
     element.addEventListener("pointercancel", release);
   }
 
-  setupCameraControls() {
-    const canvas = this.view.renderer.domElement;
+  
+setupCameraControls() {
+  const canvas = this.view.renderer.domElement;
 
-    canvas.addEventListener("pointerdown", event => {
-      if (!this.playing || this.paused) return;
+  canvas.style.touchAction = "none";
 
-      this.touchLook = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY
-      };
+  canvas.addEventListener("pointerdown", event => {
+    if (!this.playing || this.paused) return;
+    if (this.touchLook) return;
 
+    event.preventDefault();
+
+    this.touchLook = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY
+    };
+
+    try {
       canvas.setPointerCapture(event.pointerId);
-    });
+    } catch (error) {
+      console.warn("Pointer capture unavailable:", error);
+    }
+  });
 
-    canvas.addEventListener("pointermove", event => {
-      if (
-        !this.touchLook ||
-        event.pointerId !== this.touchLook.id
-      ) {
-        return;
-      }
+  window.addEventListener("pointermove", event => {
+    if (
+      !this.touchLook ||
+      event.pointerId !== this.touchLook.id ||
+      !this.playing ||
+      this.paused
+    ) {
+      return;
+    }
 
-      const dx = event.clientX - this.touchLook.x;
-      const dy = event.clientY - this.touchLook.y;
+    event.preventDefault();
 
-      this.touchLook.x = event.clientX;
-      this.touchLook.y = event.clientY;
+    const dx = event.clientX - this.touchLook.x;
+    const dy = event.clientY - this.touchLook.y;
 
-      this.player.yaw -= dx * 0.004;
+    this.touchLook.x = event.clientX;
+    this.touchLook.y = event.clientY;
 
-      this.player.pitch = this.THREE.MathUtils.clamp(
-        this.player.pitch - dy * 0.003,
-        -1.15,
-        1.15
-      );
-    });
+    this.player.yaw -= dx * 0.004;
+    
+    this.player.pitch = this.THREE.MathUtils.clamp(
+      this.player.pitch - dy * 0.003,
+      -1.15,
+      1.15
+    );
+  }, { passive: false });
 
-    canvas.addEventListener("pointerup", event => {
-      if (
-        this.touchLook &&
-        event.pointerId === this.touchLook.id
-      ) {
-        this.touchLook = null;
-      }
-    });
-
-    canvas.addEventListener("pointercancel", () => {
+  const releaseLook = event => {
+    if (
+      this.touchLook &&
+      event.pointerId === this.touchLook.id
+    ) {
       this.touchLook = null;
-    });
+    }
+  };
+
+  window.addEventListener("pointerup", releaseLook);
+  window.addEventListener("pointercancel", releaseLook);
+  canvas.addEventListener("lostpointercapture", () => {
+    this.touchLook = null;
+  });
   }
+  
 
   setupActionButtons() {
     const sprint = this.$("sprint");
