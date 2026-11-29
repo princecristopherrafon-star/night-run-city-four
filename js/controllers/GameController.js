@@ -1643,27 +1643,39 @@ updateObstacles() {
   }
   
   
+
 update(dt, time) {
   if (!this.playing || this.paused || this.gameOver) return;
 
+  // Update score.
   this.score.update(dt);
 
+  // Update player movement.
   const bob = this.updateMovement(dt);
 
+  // Update enemies.
   this.updateEnemies(dt, time);
+
+  // Stop immediately if an enemy catches the player.
+  if (this.gameOver || !this.playing) return;
+
+  // Resolve collisions.
   this.updateObstacles();
 
-  // Sync camera after collision resolution.
+  // Update camera after movement and collision resolution.
   this.view.setCamera(this.player, bob);
 
+  // Update weapons and pickups.
   this.updateWeapon(dt);
 
+  // Update stamina display.
   const stamina = this.$("stamina");
 
   if (stamina) {
     stamina.textContent =
       "STAMINA " + Math.round(this.player.stamina) + "%";
   }
-}
+  }
+  
 }
   
