@@ -1,7 +1,7 @@
 
 export default class AudioManager {
   constructor() {
-    this.musicOn = true;
+    this.musicOn = false;
     this.effectsOn = true;
 
     this.bgMusic = null;
@@ -130,10 +130,8 @@ export default class AudioManager {
   bindController(controller) {
     this.makeAudio();
 
-    // Bind the normal game buttons first.
     controller.setupButtons();
 
-    // Replace the controller's original music listener.
     const oldButton =
       document.getElementById("musicBtn");
 
@@ -154,7 +152,6 @@ export default class AudioManager {
     controller.setupCameraControls();
     controller.setupKeyboardControls();
 
-    // Remove previous listeners if bind is called again.
     if (this.boundVisibilityHandler) {
       document.removeEventListener(
         "visibilitychange",
@@ -195,8 +192,6 @@ export default class AudioManager {
       "pagehide",
       this.boundPageHideHandler
     );
-
-    // Music starts only after the user presses MUSIC ON.
   }
 
   updateMusicButton(button) {
@@ -235,24 +230,18 @@ export default class AudioManager {
 
     if (!this.bgMusic.paused) return;
 
-    const promise = this.bgMusic.play();
-
-    if (promise?.catch) {
-      promise.catch(error => {
-        console.warn(
-          "CS FIRE: Lobby music playback blocked.",
-          error
-        );
-      });
-    }
+    this.bgMusic.play().catch(error => {
+      console.warn(
+        "CS FIRE: Lobby music playback blocked.",
+        error
+      );
+    });
   }
 
   pauseLobbyMusic() {
     if (!this.bgMusic) return;
 
     this.bgMusic.pause();
-    this.bgMusic.currentTime =
-      this.bgMusic.currentTime || 0;
   }
 
   pauseAllMusic() {
@@ -292,7 +281,6 @@ export default class AudioManager {
     }
   }
 
-  // Backward-compatible method name.
   setEnabled(enabled) {
     this.setMusicEnabled(enabled);
   }
@@ -363,7 +351,6 @@ export default class AudioManager {
 
     this.resumeContext();
 
-    // Menu background music must stop during gameplay.
     this.pauseLobbyMusic();
   }
 
@@ -625,5 +612,4 @@ export default class AudioManager {
     this.ambientGain = null;
     this.initialized = false;
   }
-  }
-    
+}
