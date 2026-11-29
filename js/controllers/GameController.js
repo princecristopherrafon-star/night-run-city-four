@@ -1247,7 +1247,7 @@ this.createPickups();
       getGroundHeight
     );
 
-    this.view.setCamera(this.player, bob);
+    
   }
   
   updateEnemies(dt, time) {
@@ -1465,24 +1465,27 @@ updateObstacles() {
     }
   }
 
-  update(dt, time) {
-    if (!this.playing || this.paused || this.gameOver) return;
+  
+update(dt, time) {
+  if (!this.playing || this.paused || this.gameOver) return;
 
-    this.score.update(dt);
+  this.score.update(dt);
 
-    this.updateMovement(dt);
-    this.updateEnemies(dt, time);
-    this.updateObstacles();
-    this.updateWeapon(dt);
+  const bob = this.updateMovement(dt);
 
-    const stamina = this.$("stamina");
+  this.updateEnemies(dt, time);
+  this.updateObstacles();
 
-    if (stamina) {
-      stamina.textContent =
-        "STAMINA " + Math.round(this.player.stamina) + "%";
-    }
+  // Sync camera after collision resolution.
+  this.view.setCamera(this.player, bob);
+
+  this.updateWeapon(dt);
+
+  const stamina = this.$("stamina");
+
+  if (stamina) {
+    stamina.textContent =
+      "STAMINA " + Math.round(this.player.stamina) + "%";
   }
-                              }
-  
-  
+}
   
