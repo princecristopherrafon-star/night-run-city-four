@@ -110,11 +110,10 @@ async function startGame() {
 
   } catch (error) {
     console.error("GAME STARTUP FAILED:", error);
-
-    alert(
-      "GAME STARTUP ERROR:\n\n" +
-      (error?.message || String(error))
-    );
+alert(
+  "GAME STARTUP ERROR:\n\n" +
+  (error?.stack || error?.message || String(error))
+);
 
     if (startButton) {
       startButton.disabled = false;
