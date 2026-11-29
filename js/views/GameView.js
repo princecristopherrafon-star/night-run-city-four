@@ -58,6 +58,7 @@ export default class GameView {
     );
 
     this.camera.position.set(0, 5, 12);
+    this.scene.add(this.camera);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -1308,7 +1309,182 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createObstacles();
   }
   
-  
+createFirstPersonWeapon(type) {
+  const THREE = this.THREE;
+
+  // Remove the previous weapon model.
+  if (this.firstPersonWeapon) {
+    this.camera.remove(this.firstPersonWeapon);
+
+    this.firstPersonWeapon.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+
+      if (object.material) {
+        if (Array.isArray(object.material)) {
+          object.material.forEach(material => material.dispose());
+        } else {
+          object.material.dispose();
+        }
+      }
+    });
+
+    this.firstPersonWeapon = null;
+  }
+
+  if (!type) return;
+
+  const group = new THREE.Group();
+
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x303b35,
+    roughness: 0.9
+  });
+
+  const gloveMat = new THREE.MeshStandardMaterial({
+    color: 0x171b1b,
+    roughness: 0.85
+  });
+
+  const gunMat = new THREE.MeshStandardMaterial({
+    color: 0x252a2e,
+    metalness: 0.7,
+    roughness: 0.35
+  });
+
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x697177,
+    metalness: 0.85,
+    roughness: 0.25
+  });
+
+  const addPart = (
+    x, y, z,
+    width, height, depth,
+    material
+  ) => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth),
+      material
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+
+    group.add(mesh);
+    return mesh;
+  };
+
+  const addBarrel = (x, y, z, length, radius) => {
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        radius,
+        radius,
+        length,
+        10
+      ),
+      metalMat
+    );
+
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+
+    return mesh;
+  };
+
+  // Left and right sleeves.
+  addPart(-0.23, -0.13, 0.18, 0.19, 0.19, 0.48, sleeveMat);
+  addPart(0.22, -0.16, 0.22, 0.19, 0.19, 0.48, sleeveMat);
+
+  // Gloves holding the weapon.
+  addPart(-0.10, -0.055, -0.12, 0.18, 0.14, 0.22, gloveMat);
+  addPart(0.12, -0.09, -0.06, 0.17, 0.14, 0.22, gloveMat);
+
+  // Weapon receiver.
+  addPart(0.02, 0.015, -0.30, 0.25, 0.19, 0.48, gunMat);
+
+  if (type === "pistol") {
+    // Short pistol barrel.
+    addBarrel(0.02, 0.045, -0.65, 0.32, 0.045);
+
+    addPart(
+      0.02, -0.13, -0.22,
+      0.13, 0.27, 0.16,
+      gunMat
+    );
+
+    addPart(
+      0.02, 0.13, -0.28,
+      0.12, 0.045, 0.19,
+      metalMat
+    );
+
+  } else if (type === "rifle") {
+    // Long rifle barrel.
+    addBarrel(0.02, 0.035, -0.85, 0.85, 0.035);
+
+    // Rifle handguard.
+    addPart(
+      0.02, 0.015, -0.69,
+      0.20, 0.14, 0.45,
+      gunMat
+    );
+
+    // Rifle stock.
+    addPart(
+      0.02, 0.015, 0.05,
+      0.18, 0.16, 0.32,
+      gunMat
+    );
+
+    // Magazine.
+    addPart(
+      0.02, -0.15, -0.30,
+      0.12, 0.24, 0.17,
+      gunMat
+    );
+
+    // Top sight.
+    addPart(
+      0.02, 0.14, -0.36,
+      0.07, 0.08, 0.12,
+      metalMat
+    );
+
+  } else if (type === "shotgun") {
+    // Thick shotgun barrel.
+    addBarrel(0.02, 0.045, -0.82, 0.78, 0.055);
+
+    // Pump section.
+    addPart(
+      0.02, -0.005, -0.67,
+      0.25, 0.13, 0.35,
+      sleeveMat
+    );
+
+    // Stock.
+    addPart(
+      0.02, 0.015, 0.05,
+      0.19, 0.17, 0.35,
+      gunMat
+    );
+
+    // Magazine tube.
+    addBarrel(0.02, -0.09, -0.73, 0.65, 0.035);
+
+  } else {
+    this.camera.add(group);
+    this.firstPersonWeapon = group;
+    group.position.set(0.34, -0.34, -0.85);
+    return;
+  }
+
+  group.position.set(0.34, -0.34, -0.85);
+
+  this.camera.add(group);
+  this.firstPersonWeapon = group;
+  }  
 setCamera(player, bob = 0) {
   if (!this.camera || !player) return;
 
