@@ -1,8 +1,8 @@
 
 export default class Score {
   constructor() {
-    this.reset();
     this.best = 0;
+    this.reset();
   }
 
   reset() {
@@ -11,9 +11,10 @@ export default class Score {
   }
 
   update(dt) {
-    if (!this.finished) {
-      this.elapsed += dt;
-    }
+    if (this.finished) return;
+
+    const safeDelta = Math.max(0, Math.min(Number(dt) || 0, 0.1));
+    this.elapsed += safeDelta;
   }
 
   finish() {
@@ -24,5 +25,13 @@ export default class Score {
 
   get seconds() {
     return Math.floor(this.elapsed);
+  }
+
+  get formattedTime() {
+    const total = this.seconds;
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 }
