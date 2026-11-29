@@ -94,52 +94,59 @@ export default class Enemy {
     this.group.add(this.picture);
   }
 
-  reset(index) {
-    this.health = 100;
-    this.active = true;
-    this.deadUntil = 0;
+reset(index) {
+  this.health = 100;
+  this.active = true;
+  this.deadUntil = 0;
 
-    this.group.visible = true;
+  this.group.visible = true;
 
-    const x =
-      (index % 2 === 0 ? -1 : 1) *
-      rand(3, 8);
+  // Spawn enemies around the arena, not in one straight line.
+  const spawnPoints = [
+    { x: -48, z: -48 },
+    { x: 48, z: -48 },
+    { x: -48, z: 48 },
+    { x: 48, z: 48 }
+  ];
 
-    const z = -24 - index * 10;
+  const spawn = spawnPoints[index % spawnPoints.length];
 
-    this.group.position.set(x, 0, z);
+  const x = spawn.x + rand(-3, 3);
+  const z = spawn.z + rand(-3, 3);
 
-    const data = this.group.userData;
+  this.group.position.set(x, 0, z);
+  this.group.rotation.set(0, 0, 0);
 
-    data.mode = "roam";
+  const data = this.group.userData;
 
-    data.roamCenterX = x;
-    data.roamCenterZ = z;
+  data.mode = "roam";
 
-    data.targetX = x + rand(-8, 8);
-    data.targetZ = z + rand(-8, 8);
+  data.roamCenterX = x;
+  data.roamCenterZ = z;
 
-    data.nextDecision = 0;
-    data.pauseUntil = 0;
+  data.targetX = x + rand(-6, 6);
+  data.targetZ = z + rand(-6, 6);
 
-    data.lastKnownX = x;
-    data.lastKnownZ = z;
+  data.nextDecision = 0;
+  data.pauseUntil = 0;
 
-    data.phase = rand(0, Math.PI * 2);
-    data.speed = rand(0.85, 1.15);
-    data.searchDirection =
-      index % 2 === 0 ? 1 : -1;
+  data.lastKnownX = x;
+  data.lastKnownZ = z;
 
-    data.hitFlash = 0;
-    data.hitShake = 0;
-    data.hitShakeTime = 0;
+  data.phase = rand(0, Math.PI * 2);
+  data.speed = rand(0.85, 1.15);
+  data.searchDirection = index % 2 === 0 ? 1 : -1;
 
-    if (this.picture) {
-      this.picture.position.set(0, 0, 0);
-      this.picture.material.color.setHex(0xffffff);
-    }
+  data.hitFlash = 0;
+  data.hitShake = 0;
+  data.hitShakeTime = 0;
+
+  if (this.picture) {
+    this.picture.position.set(0, 0, 0);
+    this.picture.material.color.setHex(0xffffff);
   }
-
+}
+  
   chooseRoamTarget(time) {
     const data = this.group.userData;
 
