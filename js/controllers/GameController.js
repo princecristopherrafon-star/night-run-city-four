@@ -1530,41 +1530,88 @@ updateObstacles() {
     this.sound(48, 0.7, 0.3, "sawtooth");
   }
 
+  
   bind() {
-  this.makeAudio();
+    this.makeAudio();
 
-  // Attempt music immediately on lobby startup.
-  this.playAudio();
+    // Attempt to play lobby music immediately.
+    this.playAudio();
 
-  // Retry until the browser allows audio playback.
-  const unlockLobbyMusic = () => {
-    if (!this.musicOn) return;
-
-    this.playAudio().then(started => {
-      if (started) {
-        document.removeEventListener(
-          "pointerdown",
-          unlockLobbyMusic
-        );
-        document.removeEventListener(
-          "keydown",
-          unlockLobbyMusic
-        );
+    // Retry music after the first user interaction.
+    const unlockLobbyMusic = () => {
+      if (this.musicOn) {
+        this.playAudio();
       }
-    });
-  };
 
-  document.addEventListener(
-    "pointerdown",
-    unlockLobbyMusic
-  );
+      document.removeEventListener(
+        "pointerdown",
+        unlockLobbyMusic
+      );
 
-  document.addEventListener(
-    "keydown",
-    unlockLobbyMusic
-  );
+      document.removeEventListener(
+        "keydown",
+        unlockLobbyMusic
+      );
+    };
 
-  this.setupJoystick();
+    document.addEventListener(
+      "pointerdown",
+      unlockLobbyMusic
+    );
+
+    document.addEventListener(
+      "keydown",
+      unlockLobbyMusic
+    );
+
+    this.setupJoystick();
+    this.setupCameraControls();
+    this.setupActionButtons();
+
+    const start = this.$("start");
+    const pause = this.$("pauseBtn");
+    const resume = this.$("resumeBtn");
+    const restart = this.$("restartBtn");
+    const retry = this.$("retry");
+    const music = this.$("musicToggle");
+
+    if (start) {
+      start.addEventListener("click", event => {
+        this.startGame(event);
+      });
+    }
+
+    if (pause) {
+      pause.addEventListener("click", () => {
+        this.pauseGame();
+      });
+    }
+
+    if (resume) {
+      resume.addEventListener("click", () => {
+        this.resumeGame();
+      });
+    }
+
+    if (restart) {
+      restart.addEventListener("click", () => {
+        this.restartGame();
+      });
+    }
+
+    if (retry) {
+      retry.addEventListener("click", () => {
+        this.restartGame();
+      });
+    }
+
+    if (music) {
+      music.addEventListener("click", () => {
+        this.toggleMusic();
+      });
+    }
+  }
+  
   
 update(dt, time) {
   if (!this.playing || this.paused || this.gameOver) return;
