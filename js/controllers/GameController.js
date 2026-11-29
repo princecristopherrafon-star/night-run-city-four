@@ -1658,38 +1658,47 @@ updateObstacles() {
   
   
 
+
 update(dt, time) {
   if (!this.playing || this.paused || this.gameOver) return;
 
-  // Update score.
   this.score.update(dt);
 
   // Update player movement.
   const bob = this.updateMovement(dt);
 
-  // Update enemies.
-  this.updateEnemies(dt, time);
+  // Update camera immediately after movement.
+  this.view.setCamera(this.player, bob);
 
-  // Stop immediately if an enemy catches the player.
+  // Update enemies without allowing an enemy error
+  // to prevent the camera from following the player.
+  try {
+    this.updateEnemies(dt, time);
+  } catch (error) {
+    console.error("ENEMY UPDATE ERROR:", error);
+  }
+
   if (this.gameOver || !this.playing) return;
 
   // Resolve collisions.
-  this.updateObstacles();
+  try {
+    this.updateObstacles();
+  } catch (error) {
+    console.error("COLLISION UPDATE ERROR:", error);
+  }
 
-  // Update camera after movement and collision resolution.
+  // Apply the final position after collision resolution.
   this.view.setCamera(this.player, bob);
 
-  // Update weapons and pickups.
   this.updateWeapon(dt);
 
-  // Update stamina display.
   const stamina = this.$("stamina");
 
   if (stamina) {
     stamina.textContent =
       "STAMINA " + Math.round(this.player.stamina) + "%";
   }
-  }
+}
   
 }
   
