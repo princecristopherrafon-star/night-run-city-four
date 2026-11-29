@@ -1439,21 +1439,31 @@ updateObstacles() {
 
     const params = obstacle.geometry.parameters;
     if (!params) continue;
+const width =
+  params.width * (obstacle.scale?.x || 1);
 
-    const width =
-      params.width * (obstacle.scale?.x || 1);
+const depth =
+  params.depth * (obstacle.scale?.z || 1);
 
-    const depth =
-      params.depth * (obstacle.scale?.z || 1);
+const height =
+  params.height * (obstacle.scale?.y || 1);
 
-    const height =
-      params.height * (obstacle.scale?.y || 1);
+// Account for tilted ramp railings.
+const angleX = obstacle.rotation?.x || 0;
+
+const rotatedDepth =
+  Math.abs(Math.cos(angleX)) * depth +
+  Math.abs(Math.sin(angleX)) * height;
+
+const rotatedHeight =
+  Math.abs(Math.cos(angleX)) * height +
+  Math.abs(Math.sin(angleX)) * depth;
 
     resolveCollision(
       obstacle.position.x,
       obstacle.position.z,
-      width / 2 + 0.35,
-      depth / 2 + 0.35,
+      rotatedDepth / 2 + 0.35,
+obstacle.position.y + rotatedHeight / 2
       obstacle.position.y + height / 2
     );
   }
