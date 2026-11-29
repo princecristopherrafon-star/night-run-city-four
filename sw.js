@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cs-fire-v2";
+const CACHE_NAME = "cs-fire-v3";
 
 const CORE_FILES = [
   "./",
@@ -7,16 +7,20 @@ const CORE_FILES = [
   "./manifest.webmanifest",
   "./css/style.css",
   "./js/main.js",
+
   "./js/models/Player.js",
   "./js/models/Enemy.js",
   "./js/models/Weapon.js",
   "./js/models/Score.js",
+
   "./js/dao/SaveDAO.js",
+
   "./js/views/GameView.js",
-  "./js/controllers/GameController.js"
+
+  "./js/controllers/GameController.js",
+  "./js/controllers/AudioManager.js"
 ];
 
-// Install and cache available files individually.
 self.addEventListener("install", event => {
   event.waitUntil(
     (async () => {
@@ -53,7 +57,6 @@ self.addEventListener("install", event => {
   );
 });
 
-// Remove old CS FIRE caches and activate the new worker.
 self.addEventListener("activate", event => {
   event.waitUntil(
     (async () => {
@@ -61,7 +64,10 @@ self.addEventListener("activate", event => {
 
       await Promise.all(
         keys
-          .filter(key => key.startsWith("cs-fire-") && key !== CACHE_NAME)
+          .filter(key =>
+            key.startsWith("cs-fire-") &&
+            key !== CACHE_NAME
+          )
           .map(key => caches.delete(key))
       );
 
@@ -70,7 +76,6 @@ self.addEventListener("activate", event => {
   );
 });
 
-// Handle same-origin GET requests.
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -78,26 +83,29 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
-  // Leave external requests, including the Three.js CDN,
-  // to the browser's normal network handling.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
 
-      // Navigation: try network first, then cached page.
       if (request.mode === "navigate") {
         try {
           const response = await fetch(request);
 
           if (response.ok) {
-            await cache.put("./index.html", response.clone());
+            await cache.put(
+              "./index.html",
+              response.clone()
+            );
           }
 
           return response;
+
         } catch (error) {
-          const cachedPage = await cache.match("./index.html");
+          const cachedPage = await cache.match(
+            "./index.html"
+          );
 
           if (cachedPage) return cachedPage;
 
@@ -106,23 +114,25 @@ self.addEventListener("fetch", event => {
             {
               status: 503,
               headers: {
-                "Content-Type": "text/plain; charset=utf-8"
+                "Content-Type":
+                  "text/plain; charset=utf-8"
               }
             }
           );
         }
       }
 
-      // Static resources: use cache first.
       const cachedResponse = await cache.match(request);
 
       if (cachedResponse) {
-        // Update the cache in the background.
         event.waitUntil(
           fetch(request)
             .then(response => {
               if (response.ok) {
-                return cache.put(request, response.clone());
+                return cache.put(
+                  request,
+                  response.clone()
+                );
               }
             })
             .catch(() => {})
@@ -131,22 +141,26 @@ self.addEventListener("fetch", event => {
         return cachedResponse;
       }
 
-      // Resource not cached: try the network.
       try {
         const response = await fetch(request);
 
         if (response.ok) {
-          await cache.put(request, response.clone());
+          await cache.put(
+            request,
+            response.clone()
+          );
         }
 
         return response;
+
       } catch (error) {
         return new Response(
           "Resource unavailable offline.",
           {
             status: 503,
             headers: {
-              "Content-Type": "text/plain; charset=utf-8"
+              "Content-Type":
+                "text/plain; charset=utf-8"
             }
           }
         );
@@ -154,4 +168,3 @@ self.addEventListener("fetch", event => {
     })()
   );
 });
-  
