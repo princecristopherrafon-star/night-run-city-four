@@ -1,6 +1,5 @@
 
-const rand = (min, max) =>
-  min + Math.random() * (max - min);
+const rand = (min, max) => min + Math.random() * (max - min);
 
 const SPAWN_POINTS = [
   { x: -48, z: -48 },
@@ -9,28 +8,23 @@ const SPAWN_POINTS = [
   { x: 48, z: 48 }
 ];
 
-const AVOID_ANGLES = [
-  0,
-  -0.5,
-  0.5,
-  -1,
-  1,
-  -1.5,
-  1.5,
-  -2,
-  2
+const AVOID_ANGLES = [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2];
+
+const MODEL_FILES = [
+  "./js/models/GhillieSniper.glb",
+  "./js/models/AssaultTeamLeader.glb",
+  "./js/models/ConvictCommando.glb",
+  "./js/models/BlackOpsOperator.glb"
 ];
 
-// Static arena geometry collision cache.
+const MODEL_ROLES = ["sniper", "rusher", "commando", "blackops"];
+
 const boundsCache = new WeakMap();
 
 function getBounds(object, isBuilding = false) {
-  if (!object || object.visible === false) {
-    return null;
-  }
+  if (!object || object.visible === false) return null;
 
   const cached = boundsCache.get(object);
-
   if (cached) return cached;
 
   let width;
@@ -43,16 +37,11 @@ function getBounds(object, isBuilding = false) {
     height = object.userData.height;
   } else {
     const params = object.geometry?.parameters;
-
     if (!params) return null;
 
-    width = params.width;
-    depth = params.depth;
-    height = params.height;
-
-    width *= object.scale?.x || 1;
-    depth *= object.scale?.z || 1;
-    height *= object.scale?.y || 1;
+    width = params.width * (object.scale?.x || 1);
+    depth = params.depth * (object.scale?.z || 1);
+    height = params.height * (object.scale?.y || 1);
   }
 
   if (
@@ -60,9 +49,7 @@ function getBounds(object, isBuilding = false) {
     !Number.isFinite(depth) ||
     width <= 0 ||
     depth <= 0
-  ) {
-    return null;
-  }
+  ) return null;
 
   const bounds = {
     x: object.position.x,
@@ -73,18 +60,11 @@ function getBounds(object, isBuilding = false) {
   };
 
   boundsCache.set(object, bounds);
-
   return bounds;
 }
 
 export default class Enemy {
-  constructor(
-    THREE,
-    scene,
-    textureLoader,
-    seed,
-    portraitPaths
-  ) {
+  constructor(THREE, scene, textureLoader, seed, portraitPaths) {
     this.THREE = THREE;
     this.scene = scene;
     this.seed = seed;
@@ -95,15 +75,31 @@ export default class Enemy {
     this.health = 100;
     this.active = true;
     this.deadUntil = 0;
+    this.deathFinished = false;
     this.disposed = false;
+
+    this.role = MODEL_ROLES[
+      Math.abs(seed) % MODEL_ROLES.length
+    ];
+
+    this.model = null;
+    this.mixer = null;
+    this.actions = {};
+    this.currentAction = null;
+    this.currentActionName = "";
+    this.modelLoadToken = 0;
 
     this._nearbyBounds = [];
     this._distance = Infinity;
+    this._boundsTimer = 0;
+    this._hitTimer = 0;
+    this._deathTimer = 0;
 
     this.group = new THREE.Group();
 
     this.group.userData = {
       seed,
+      role: this.role,
       hitFlash: 0,
       hitShake: 0,
       hitShakeTime: 0,
@@ -116,44 +112,27 @@ export default class Enemy {
     this.picture = null;
 
     this.createPicture();
-
     this.reset(seed);
-
     this.scene.add(this.group);
+
+    this.loadModel();
   }
 
   // ==========================================
-  // ENEMY PORTRAIT
+  // FALLBACK PORTRAIT WHILE MODEL LOADS
   // ==========================================
 
   createPicture() {
-    const THREE = this.THREE;
-
-    if (!this.portraitPaths.length) {
-      console.error(
-        "CS FIRE: No enemy portrait paths supplied."
-      );
-
-      return;
-    }
+    if (!this.portraitPaths.length || !this.textureLoader) return;
 
     const path = this.portraitPaths[
-      Math.abs(this.seed) %
-      this.portraitPaths.length
+      Math.abs(this.seed) % this.portraitPaths.length
     ];
 
-    if (!path) {
-      console.error(
-        "CS FIRE: Missing enemy portrait path:",
-        this.seed
-      );
-
-      return;
-    }
+    if (!path) return;
 
     const texture = this.textureLoader.load(
       path,
-
       loadedTexture => {
         if (this.disposed) {
           loadedTexture.dispose();
@@ -162,45 +141,24 @@ export default class Enemy {
 
         const image = loadedTexture.image;
 
-        if (
-          image?.width &&
-          image?.height &&
-          this.picture
-        ) {
-          const aspect =
-            image.width / image.height;
-
+        if (image?.width && image?.height && this.picture) {
+          const aspect = image.width / image.height;
           const height = 3.2;
+          const width = Math.max(1.2, Math.min(3.2, height * aspect));
 
-          const width = Math.max(
-            1.2,
-            Math.min(3.2, height * aspect)
-          );
-
-          this.picture.scale.set(
-            width,
-            height,
-            1
-          );
+          this.picture.scale.set(width, height, 1);
         }
       },
-
       undefined,
-
       error => {
-        console.error(
-          "CS FIRE: Enemy image failed to load:",
-          path,
-          error
-        );
+        console.warn("CS FIRE: Enemy fallback portrait failed:", path, error);
       }
     );
 
-    texture.colorSpace = THREE.SRGBColorSpace;
-
+    texture.colorSpace = this.THREE.SRGBColorSpace;
     this.texture = texture;
 
-    const material = new THREE.SpriteMaterial({
+    const material = new this.THREE.SpriteMaterial({
       map: texture,
       color: 0xffffff,
       transparent: true,
@@ -208,21 +166,219 @@ export default class Enemy {
       depthWrite: false
     });
 
-    this.picture = new THREE.Sprite(material);
-
+    this.picture = new this.THREE.Sprite(material);
     this.picture.center.set(0.5, 0);
-
-    this.picture.scale.set(
-      2.4,
-      3.2,
-      1
-    );
-
+    this.picture.scale.set(2.4, 3.2, 1);
     this.picture.position.set(0, 0, 0);
-
     this.picture.renderOrder = 2;
 
     this.group.add(this.picture);
+  }
+
+  // ==========================================
+  // LOAD 3D ENEMY MODEL
+  // ==========================================
+
+  async loadModel() {
+    const token = ++this.modelLoadToken;
+    const modelPath = MODEL_FILES[
+      Math.abs(this.seed) % MODEL_FILES.length
+    ];
+
+    try {
+      const { GLTFLoader } = await import(
+        "three/addons/loaders/GLTFLoader.js"
+      );
+
+      if (this.disposed || token !== this.modelLoadToken) return;
+
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(modelPath);
+
+      if (this.disposed || token !== this.modelLoadToken) {
+        return;
+      }
+
+      const model = gltf.scene;
+
+      model.traverse(child => {
+        if (!child.isMesh) return;
+
+        child.castShadow = false;
+        child.receiveShadow = false;
+
+        if (child.material) {
+          const materials = Array.isArray(child.material)
+            ? child.material
+            : [child.material];
+
+          for (const material of materials) {
+            material.side = this.THREE.FrontSide;
+          }
+        }
+      });
+
+      // Normalize the model height without changing its proportions.
+      model.updateMatrixWorld(true);
+
+      const box = new this.THREE.Box3().setFromObject(model);
+      const size = new this.THREE.Vector3();
+      const center = new this.THREE.Vector3();
+
+      box.getSize(size);
+      box.getCenter(center);
+
+      if (size.y > 0.001) {
+        const targetHeight = 2.7;
+        const scale = targetHeight / size.y;
+        model.scale.setScalar(scale);
+      }
+
+      model.updateMatrixWorld(true);
+
+      const normalizedBox = new this.THREE.Box3().setFromObject(model);
+      const normalizedCenter = new this.THREE.Vector3();
+      normalizedBox.getCenter(normalizedCenter);
+
+      // Center the character horizontally and place its feet on the floor.
+      model.position.x -= normalizedCenter.x;
+      model.position.z -= normalizedCenter.z;
+      model.position.y -= normalizedBox.min.y;
+
+      this.model = model;
+      this.group.add(model);
+
+      // Remove the temporary portrait after successful 3D loading.
+      if (this.picture) {
+        this.group.remove(this.picture);
+
+        if (this.picture.material) {
+          this.picture.material.dispose();
+        }
+
+        this.picture = null;
+      }
+
+      if (this.texture) {
+        this.texture.dispose();
+        this.texture = null;
+      }
+
+      if (gltf.animations && gltf.animations.length) {
+        this.mixer = new this.THREE.AnimationMixer(model);
+
+        for (const clip of gltf.animations) {
+          const name = clip.name || "Animation";
+          this.actions[name.toLowerCase()] = this.mixer.clipAction(clip);
+        }
+
+        this.mixer.addEventListener("finished", event => {
+          if (event.action === this.currentAction) {
+            const finishedName = this.currentActionName;
+            this.currentAction = null;
+            this.currentActionName = "";
+
+            if (finishedName === "death") {
+              this.deathFinished = true;
+            } else if (finishedName === "hit" && this.active) {
+              this.playLocomotion();
+            }
+          }
+        });
+
+        this.playAnimation("idle", 0.15);
+      }
+
+      console.info(
+        `CS FIRE: Loaded ${this.role} model`,
+        modelPath,
+        "Animations:",
+        gltf.animations?.map(clip => clip.name) || []
+      );
+
+    } catch (error) {
+      if (this.disposed || token !== this.modelLoadToken) return;
+
+      console.error(
+        `CS FIRE: Could not load enemy model: ${modelPath}`,
+        error
+      );
+
+      // The fallback portrait remains visible if model loading fails.
+    }
+  }
+
+  // ==========================================
+  // ANIMATION HELPERS
+  // ==========================================
+
+  findAnimation(name) {
+    const key = name.toLowerCase();
+
+    const exact = this.actions[key];
+    if (exact) return exact;
+
+    const foundKey = Object.keys(this.actions).find(actionName =>
+      actionName.includes(key)
+    );
+
+    return foundKey ? this.actions[foundKey] : null;
+  }
+
+  playAnimation(name, fade = 0.2, loop = true) {
+    if (!this.mixer || this.disposed) return false;
+
+    const action = this.findAnimation(name);
+    if (!action) return false;
+
+    if (this.currentAction === action && action.isRunning()) {
+      return true;
+    }
+
+    if (this.currentAction) {
+      this.currentAction.fadeOut(fade);
+    }
+
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+
+    action.setLoop(
+      loop ? this.THREE.LoopRepeat : this.THREE.LoopOnce,
+      loop ? Infinity : 1
+    );
+
+    if (!loop) {
+      action.clampWhenFinished = true;
+    }
+
+    action.fadeIn(fade);
+    action.play();
+
+    this.currentAction = action;
+    this.currentActionName = name.toLowerCase();
+
+    return true;
+  }
+
+  playLocomotion() {
+    if (!this.active || this.disposed) return;
+
+    const data = this.group.userData;
+    const moving = data.moving === true;
+
+    if (moving) {
+      const running = data.mode === "chase";
+      const played = this.playAnimation(
+        running ? "run" : "walk",
+        0.2
+      );
+
+      if (!played) this.playAnimation("idle", 0.2);
+    } else {
+      this.playAnimation("idle", 0.2);
+    }
   }
 
   // ==========================================
@@ -233,9 +389,9 @@ export default class Enemy {
     this.health = 100;
     this.active = true;
     this.deadUntil = 0;
+    this.deathFinished = false;
 
     this.group.visible = true;
-
     this.group.position.set(0, 0, 0);
     this.group.rotation.set(0, 0, 0);
 
@@ -251,35 +407,41 @@ export default class Enemy {
     const data = this.group.userData;
 
     data.mode = "roam";
-
     data.roamCenterX = x;
     data.roamCenterZ = z;
-
     data.targetX = x + rand(-6, 6);
     data.targetZ = z + rand(-6, 6);
-
     data.nextDecision = 0;
     data.pauseUntil = 0;
-
     data.lastKnownX = x;
     data.lastKnownZ = z;
-
     data.phase = rand(0, Math.PI * 2);
     data.speed = rand(0.85, 1.15);
-
-    data.searchDirection =
-      index % 2 === 0 ? 1 : -1;
-
+    data.searchDirection = index % 2 === 0 ? 1 : -1;
     data.hitFlash = 0;
     data.hitShake = 0;
     data.hitShakeTime = 0;
+    data.moving = false;
+
+    this._hitTimer = 0;
+    this._deathTimer = 0;
+    this._boundsTimer = 0;
+    this._nearbyBounds.length = 0;
 
     if (this.picture) {
       this.picture.position.set(0, 0, 0);
+      this.picture.material.color.setHex(0xffffff);
+    }
 
-      this.picture.material.color.setHex(
-        0xffffff
-      );
+    if (this.model) {
+      this.model.visible = true;
+    }
+
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      this.currentAction = null;
+      this.currentActionName = "";
+      this.playAnimation("idle", 0.1);
     }
   }
 
@@ -290,12 +452,8 @@ export default class Enemy {
   chooseRoamTarget(time) {
     const data = this.group.userData;
 
-    data.targetX =
-      data.roamCenterX + rand(-13, 13);
-
-    data.targetZ =
-      data.roamCenterZ + rand(-13, 13);
-
+    data.targetX = data.roamCenterX + rand(-13, 13);
+    data.targetZ = data.roamCenterZ + rand(-13, 13);
     data.nextDecision = time + rand(3, 7);
 
     if (Math.random() < 0.3) {
@@ -307,22 +465,13 @@ export default class Enemy {
   // OBSTACLE AVOIDANCE
   // ==========================================
 
-  getSafeDirection(
-    directionX,
-    directionZ,
-    obstacles
-  ) {
+  getSafeDirection(directionX, directionZ, obstacles) {
     if (!obstacles.length) {
-      return {
-        x: directionX,
-        z: directionZ
-      };
+      return { x: directionX, z: directionZ };
     }
 
     const position = this.group.position;
-
     let bestScore = -Infinity;
-
     let bestX = directionX;
     let bestZ = directionZ;
 
@@ -330,40 +479,24 @@ export default class Enemy {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
 
-      const candidateX =
-        directionX * cos -
-        directionZ * sin;
+      const candidateX = directionX * cos - directionZ * sin;
+      const candidateZ = directionX * sin + directionZ * cos;
 
-      const candidateZ =
-        directionX * sin +
-        directionZ * cos;
-
-      let score =
-        candidateX * directionX +
-        candidateZ * directionZ;
+      let score = candidateX * directionX + candidateZ * directionZ;
 
       for (const distance of [1, 2.5, 4]) {
-        const checkX =
-          position.x + candidateX * distance;
-
-        const checkZ =
-          position.z + candidateZ * distance;
+        const checkX = position.x + candidateX * distance;
+        const checkZ = position.z + candidateZ * distance;
 
         for (const obstacle of obstacles) {
           const closestX = Math.max(
             obstacle.x - obstacle.halfW,
-            Math.min(
-              checkX,
-              obstacle.x + obstacle.halfW
-            )
+            Math.min(checkX, obstacle.x + obstacle.halfW)
           );
 
           const closestZ = Math.max(
             obstacle.z - obstacle.halfD,
-            Math.min(
-              checkZ,
-              obstacle.z + obstacle.halfD
-            )
+            Math.min(checkZ, obstacle.z + obstacle.halfD)
           );
 
           const dx = checkX - closestX;
@@ -382,10 +515,7 @@ export default class Enemy {
       }
     }
 
-    return {
-      x: bestX,
-      z: bestZ
-    };
+    return { x: bestX, z: bestZ };
   }
 
   // ==========================================
@@ -401,17 +531,17 @@ export default class Enemy {
     obstacles = [],
     buildings = []
   ) {
-    if (
-      !this.active ||
-      !this.group.visible
-    ) {
-      return Infinity;
+    if (!this.group.visible) return Infinity;
+
+    dt = Math.min(Math.max(Number(dt) || 0, 0), 0.05);
+
+    if (this.mixer) {
+      this.mixer.update(dt);
     }
 
-    dt = Math.min(
-      Math.max(Number(dt) || 0, 0),
-      0.05
-    );
+    if (!this.active) {
+      return Infinity;
+    }
 
     const enemy = this.group;
     const data = enemy.userData;
@@ -419,10 +549,7 @@ export default class Enemy {
 
     const dx = player.x - position.x;
     const dz = player.z - position.z;
-
-    const distanceSquared =
-      dx * dx + dz * dz;
-
+    const distanceSquared = dx * dx + dz * dz;
     const distance = Math.sqrt(distanceSquared);
 
     this._distance = distance;
@@ -431,37 +558,48 @@ export default class Enemy {
     let targetZ;
     let speed;
 
-    // ==========================================
-    // CHASE PLAYER
-    // ==========================================
+    const isSniper = this.role === "sniper";
+    const isRusher = this.role === "rusher";
 
-    if (distanceSquared < 38 * 38) {
+    // Sniper tries to maintain distance instead of rushing the player.
+    if (isSniper && distanceSquared < 30 * 30) {
+      data.mode = "sniper";
+
+      data.lastKnownX = player.x;
+      data.lastKnownZ = player.z;
+
+      const desiredDistance = 23;
+      const awayX = position.x - player.x;
+      const awayZ = position.z - player.z;
+      const awayLength = Math.max(0.001, Math.hypot(awayX, awayZ));
+
+      if (distance < desiredDistance - 3) {
+        targetX = position.x + (awayX / awayLength) * 12;
+        targetZ = position.z + (awayZ / awayLength) * 12;
+        speed = 2.2 * data.speed;
+      } else {
+        targetX = position.x;
+        targetZ = position.z;
+        speed = 0;
+      }
+
+    } else if (distanceSquared < 38 * 38) {
       data.mode = "chase";
 
       data.lastKnownX = player.x;
       data.lastKnownZ = player.z;
 
-      const prediction = Math.min(
-        0.45,
-        distance / 20
-      );
+      const prediction = Math.min(0.45, distance / 20);
 
-      targetX =
-        player.x +
-        (player.velocity?.x || 0) * prediction;
+      targetX = player.x + (player.velocity?.x || 0) * prediction;
+      targetZ = player.z + (player.velocity?.z || 0) * prediction;
 
-      targetZ =
-        player.z +
-        (player.velocity?.z || 0) * prediction;
+      const roleMultiplier = isRusher ? 1.3 :
+        this.role === "blackops" ? 1.08 : 1;
 
-      speed =
-        (Number(enemySpeed) || 3) * data.speed;
+      speed = (Number(enemySpeed) || 3) * data.speed * roleMultiplier;
 
     } else {
-      // ==========================================
-      // ROAM AROUND SPAWN AREA
-      // ==========================================
-
       data.mode = "roam";
 
       if (time >= data.nextDecision) {
@@ -471,177 +609,122 @@ export default class Enemy {
       targetX = data.targetX;
       targetZ = data.targetZ;
 
-      speed =
-        time < data.pauseUntil
-          ? 0
-          : 1.5 * data.speed;
+      speed = time < data.pauseUntil ? 0 : 1.5 * data.speed;
 
       const roamDX = targetX - position.x;
       const roamDZ = targetZ - position.z;
 
-      if (
-        roamDX * roamDX +
-        roamDZ * roamDZ < 1.44
-      ) {
+      if (roamDX * roamDX + roamDZ * roamDZ < 1.44) {
         this.chooseRoamTarget(time);
-
         targetX = data.targetX;
         targetZ = data.targetZ;
       }
     }
 
-    // ==========================================
-    // MOVEMENT AND COLLISION AVOIDANCE
-    // ==========================================
-
     const moveX = targetX - position.x;
     const moveZ = targetZ - position.z;
+    const targetDistance = Math.hypot(moveX, moveZ);
 
-    const targetDistance = Math.hypot(
-      moveX,
-      moveZ
-    );
+    data.moving = targetDistance > 0.05 && speed > 0;
 
-    if (
-      targetDistance > 0.05 &&
-      speed > 0
-    ) {
-      let directionX =
-        moveX / targetDistance;
+    if (data.moving) {
+      let directionX = moveX / targetDistance;
+      let directionZ = moveZ / targetDistance;
 
-      let directionZ =
-        moveZ / targetDistance;
+      this._boundsTimer -= dt;
 
-      const nearby = this._nearbyBounds;
+      if (this._boundsTimer <= 0) {
+        this._boundsTimer = 0.22;
+        const nearby = this._nearbyBounds;
+        nearby.length = 0;
 
-      nearby.length = 0;
+        for (const object of obstacles) {
+          const bounds = getBounds(object, false);
+          if (!bounds) continue;
 
-      // Nearby obstacles.
-      for (const object of obstacles) {
-        const bounds = getBounds(
-          object,
-          false
-        );
+          const ox = bounds.x - position.x;
+          const oz = bounds.z - position.z;
 
-        if (!bounds) continue;
-
-        const ox = bounds.x - position.x;
-        const oz = bounds.z - position.z;
-
-        if (
-          ox * ox + oz * oz <
-          12 * 12
-        ) {
-          nearby.push(bounds);
+          if (ox * ox + oz * oz < 12 * 12) {
+            nearby.push(bounds);
+          }
         }
-      }
 
-      // Nearby buildings.
-      for (const object of buildings) {
-        const bounds = getBounds(
-          object,
-          true
-        );
+        for (const object of buildings) {
+          const bounds = getBounds(object, true);
+          if (!bounds) continue;
 
-        if (!bounds) continue;
+          const ox = bounds.x - position.x;
+          const oz = bounds.z - position.z;
 
-        const ox = bounds.x - position.x;
-        const oz = bounds.z - position.z;
-
-        if (
-          ox * ox + oz * oz <
-          12 * 12
-        ) {
-          nearby.push(bounds);
+          if (ox * ox + oz * oz < 12 * 12) {
+            nearby.push(bounds);
+          }
         }
       }
 
       const safe = this.getSafeDirection(
         directionX,
         directionZ,
-        nearby
+        this._nearbyBounds
       );
 
       directionX = safe.x;
       directionZ = safe.z;
 
-      const step = Math.min(
-        speed * dt,
-        targetDistance
-      );
+      const step = Math.min(speed * dt, targetDistance);
 
       position.x += directionX * step;
       position.z += directionZ * step;
     }
 
-    // ==========================================
-    // ARENA BOUNDARIES
-    // ==========================================
-
-    position.x = this.THREE.MathUtils.clamp(
-      position.x,
-      -72,
-      72
-    );
-
-    position.z = this.THREE.MathUtils.clamp(
-      position.z,
-      -72,
-      72
-    );
-
+    position.x = this.THREE.MathUtils.clamp(position.x, -72, 72);
+    position.z = this.THREE.MathUtils.clamp(position.z, -72, 72);
     position.y = 0;
 
-    // ==========================================
-    // HIT SHAKE
-    // ==========================================
+    // Face the movement target, except when the sniper is holding position.
+    if (distance > 0.1 && (!isSniper || data.moving)) {
+      const faceX = data.moving ? targetX - position.x : dx;
+      const faceZ = data.moving ? targetZ - position.z : dz;
 
+      if (Math.abs(faceX) + Math.abs(faceZ) > 0.001) {
+        enemy.rotation.y = Math.atan2(faceX, faceZ);
+      }
+    }
+
+    if (this.model && this.mixer) {
+      if (this._hitTimer <= 0) {
+        this.playLocomotion();
+      }
+    }
+
+    // Hit shake.
     if (data.hitShakeTime > 0) {
-      data.hitShakeTime = Math.max(
-        0,
-        data.hitShakeTime - dt
-      );
+      data.hitShakeTime = Math.max(0, data.hitShakeTime - dt);
 
-      const strength =
-        data.hitShake *
-        (data.hitShakeTime / 0.18);
+      const strength = data.hitShake * (data.hitShakeTime / 0.18);
 
       if (this.picture) {
-        this.picture.position.x =
-          Math.sin(time * 65) * strength;
+        this.picture.position.x = Math.sin(time * 65) * strength;
       }
-
     } else if (this.picture) {
       this.picture.position.x = 0;
     }
 
-    // ==========================================
-    // DAMAGE FLASH
-    // ==========================================
-
+    // Portrait damage flash. GLB materials are not recolored every frame.
     if (data.hitFlash > 0) {
-      data.hitFlash = Math.max(
-        0,
-        data.hitFlash - dt
-      );
+      data.hitFlash = Math.max(0, data.hitFlash - dt);
 
       if (this.picture) {
-        const flash = Math.min(
-          1,
-          data.hitFlash * 2
-        );
-
-        this.picture.material.color.setRGB(
-          1,
-          1 - flash,
-          1 - flash
-        );
+        const flash = Math.min(1, data.hitFlash * 2);
+        this.picture.material.color.setRGB(1, 1 - flash, 1 - flash);
       }
-
     } else if (this.picture) {
-      this.picture.material.color.setHex(
-        0xffffff
-      );
+      this.picture.material.color.setHex(0xffffff);
+    }
+
+    if (this._hitTimer > 0) {
+      this._hitTimer = Math.max(0, this._hitTimer - dt);
     }
 
     return distance;
@@ -652,16 +735,37 @@ export default class Enemy {
   // ==========================================
 
   hitReaction(power = 1) {
+    if (!this.active) return;
+
     const data = this.group.userData;
 
     data.hitFlash = 0.35;
-
-    data.hitShake = Math.min(
-      0.16,
-      0.08 * power
-    );
-
+    data.hitShake = Math.min(0.16, 0.08 * power);
     data.hitShakeTime = 0.18;
+
+    this._hitTimer = 0.35;
+
+    if (this.mixer && this.findAnimation("hit")) {
+      this.playAnimation("hit", 0.08, false);
+    }
+  }
+
+  // ==========================================
+  // DEATH
+  // ==========================================
+
+  die() {
+    if (!this.active) return;
+
+    this.active = false;
+    this.deathFinished = false;
+    this._deathTimer = 0;
+
+    const played = this.playAnimation("death", 0.12, false);
+
+    if (!played) {
+      this.deathFinished = true;
+    }
   }
 
   // ==========================================
@@ -672,6 +776,15 @@ export default class Enemy {
     if (this.disposed) return;
 
     this.disposed = true;
+    this.modelLoadToken++;
+
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      this.mixer = null;
+    }
+
+    this.actions = {};
+    this.currentAction = null;
 
     if (this.texture) {
       this.texture.dispose();
@@ -682,9 +795,10 @@ export default class Enemy {
       this.picture.material.dispose();
     }
 
-    this.scene.remove(this.group);
+    this.picture = null;
 
+    this.scene.remove(this.group);
     this._nearbyBounds.length = 0;
   }
-      }
-      
+    }
+              
