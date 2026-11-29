@@ -16,10 +16,13 @@ export default class Enemy {
     this.deadUntil = 0;
 
     this.group = new THREE.Group();
+
     this.group.userData = {
       seed,
       hitFlash: 0,
-      mode: "roam"
+      mode: "roam",
+      hitShake: 0,
+      hitShakeTime: 0
     };
 
     this.createPicture();
@@ -30,11 +33,17 @@ export default class Enemy {
 
   createPicture() {
     const THREE = this.THREE;
+
     const path =
-      this.portraitPaths[this.seed % this.portraitPaths.length];
+      this.portraitPaths[
+        this.seed % this.portraitPaths.length
+      ];
 
     if (!path) {
-      console.error("Enemy portrait path is missing:", this.seed);
+      console.error(
+        "Enemy portrait path is missing:",
+        this.seed
+      );
       return;
     }
 
@@ -45,8 +54,8 @@ export default class Enemy {
 
         if (image && image.width && image.height) {
           const aspect = image.width / image.height;
-
           const height = 3.2;
+
           const width = Math.max(
             1.2,
             Math.min(3.2, height * aspect)
@@ -57,7 +66,11 @@ export default class Enemy {
       },
       undefined,
       error => {
-        console.error("Enemy image failed to load:", path, error);
+        console.error(
+          "Enemy image failed to load:",
+          path,
+          error
+        );
       }
     );
 
@@ -73,13 +86,9 @@ export default class Enemy {
 
     this.picture = new THREE.Sprite(material);
 
-    // Bottom of picture touches the ground.
     this.picture.center.set(0.5, 0);
-
-    // No frame, no border, no 3D body.
     this.picture.scale.set(2.4, 3.2, 1);
     this.picture.position.set(0, 0, 0);
-
     this.picture.renderOrder = 2;
 
     this.group.add(this.picture);
@@ -92,7 +101,10 @@ export default class Enemy {
 
     this.group.visible = true;
 
-    const x = (index % 2 === 0 ? -1 : 1) * rand(3, 8);
+    const x =
+      (index % 2 === 0 ? -1 : 1) *
+      rand(3, 8);
+
     const z = -24 - index * 10;
 
     this.group.position.set(x, 0, z);
@@ -115,15 +127,22 @@ export default class Enemy {
 
     data.phase = rand(0, Math.PI * 2);
     data.speed = rand(0.85, 1.15);
-    data.searchDirection = index % 2 === 0 ? 1 : -1;
+    data.searchDirection =
+      index % 2 === 0 ? 1 : -1;
 
     data.hitFlash = 0;
+    data.hitShake = 0;
+    data.hitShakeTime = 0;
+
+    if (this.picture) {
+      this.picture.position.set(0, 0, 0);
+      this.picture.material.color.setHex(0xffffff);
+    }
   }
 
   chooseRoamTarget(time) {
     const data = this.group.userData;
 
-    // Random destination around the enemy's roaming area.
     data.targetX =
       data.roamCenterX + rand(-13, 13);
 
@@ -132,7 +151,6 @@ export default class Enemy {
 
     data.nextDecision = time + rand(3, 7);
 
-    // Sometimes stop and look around.
     if (Math.random() < 0.3) {
       data.pauseUntil = time + rand(0.8, 2.2);
     }
@@ -175,7 +193,10 @@ export default class Enemy {
 
   getSafeDirection(directionX, directionZ, obstacles) {
     if (!obstacles.length) {
-      return { x: directionX, z: directionZ };
+      return {
+        x: directionX,
+        z: directionZ
+      };
     }
 
     const angles = [
@@ -198,24 +219,40 @@ export default class Enemy {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
 
-      const x = directionX * cos - directionZ * sin;
-      const z = directionX * sin + directionZ * cos;
+      const x =
+        directionX * cos -
+        directionZ * sin;
 
-      let score = x * directionX + z * directionZ;
+      const z =
+        directionX * sin +
+        directionZ * cos;
+
+      let score =
+        x * directionX +
+        z * directionZ;
 
       for (const distance of [1, 2, 3, 4]) {
-        const checkX = this.group.position.x + x * distance;
-        const checkZ = this.group.position.z + z * distance;
+        const checkX =
+          this.group.position.x + x * distance;
+
+        const checkZ =
+          this.group.position.z + z * distance;
 
         for (const obstacle of obstacles) {
           const closestX = Math.max(
             obstacle.x - obstacle.halfW,
-            Math.min(checkX, obstacle.x + obstacle.halfW)
+            Math.min(
+              checkX,
+              obstacle.x + obstacle.halfW
+            )
           );
 
           const closestZ = Math.max(
             obstacle.z - obstacle.halfD,
-            Math.min(checkZ, obstacle.z + obstacle.halfD)
+            Math.min(
+              checkZ,
+              obstacle.z + obstacle.halfD
+            )
           );
 
           const gap = Math.hypot(
@@ -236,7 +273,10 @@ export default class Enemy {
       }
     }
 
-    return { x: bestX, z: bestZ };
+    return {
+      x: bestX,
+      z: bestZ
+    };
   }
 
   update(
@@ -275,7 +315,10 @@ export default class Enemy {
       const velocityX = player.velocity?.x || 0;
       const velocityZ = player.velocity?.z || 0;
 
-      const prediction = Math.min(0.45, distance / 20);
+      const prediction = Math.min(
+        0.45,
+        distance / 20
+      );
 
       targetX += velocityX * prediction;
       targetZ += velocityZ * prediction;
@@ -283,7 +326,7 @@ export default class Enemy {
       speed = enemySpeed * data.speed;
 
     } else {
-      // INDEPENDENT ROAMING MODE
+      // ROAM MODE
       data.mode = "roam";
 
       if (time >= data.nextDecision) {
@@ -295,7 +338,6 @@ export default class Enemy {
 
       speed = 1.5 * data.speed;
 
-      // Stop briefly before choosing another direction.
       if (time < data.pauseUntil) {
         speed = 0;
       }
@@ -314,7 +356,10 @@ export default class Enemy {
     const moveX = targetX - enemy.position.x;
     const moveZ = targetZ - enemy.position.z;
 
-    const targetDistance = Math.hypot(moveX, moveZ);
+    const targetDistance = Math.hypot(
+      moveX,
+      moveZ
+    );
 
     if (targetDistance > 0.05 && speed > 0) {
       let directionX = moveX / targetDistance;
@@ -325,12 +370,21 @@ export default class Enemy {
 
       obstacles.forEach(object => {
         const bounds = this.getObstacleBounds(object);
-        if (bounds) nearbyObjects.push(bounds);
+
+        if (bounds) {
+          nearbyObjects.push(bounds);
+        }
       });
 
       buildings.forEach(object => {
-        const bounds = this.getObstacleBounds(object, true);
-        if (bounds) nearbyObjects.push(bounds);
+        const bounds = this.getObstacleBounds(
+          object,
+          true
+        );
+
+        if (bounds) {
+          nearbyObjects.push(bounds);
+        }
       });
 
       const safeDirection = this.getSafeDirection(
@@ -342,20 +396,77 @@ export default class Enemy {
       directionX = safeDirection.x;
       directionZ = safeDirection.z;
 
-      const step = Math.min(speed * dt, targetDistance);
+      const step = Math.min(
+        speed * dt,
+        targetDistance
+      );
 
       enemy.position.x += directionX * step;
       enemy.position.z += directionZ * step;
     }
 
-    // KEEP THE PICTURE ON THE GROUND.
-    // Do not animate group.position.y.
+    // KEEP ENEMY ON THE GROUND
     enemy.position.y = 0;
 
     if (this.picture) {
       this.picture.position.y = 0;
     }
 
+    // SMOOTH HIT REACTION
+    if (data.hitShakeTime > 0) {
+      data.hitShakeTime = Math.max(
+        0,
+        data.hitShakeTime - dt
+      );
+
+      const strength =
+        data.hitShake *
+        (data.hitShakeTime / 0.18);
+
+      if (this.picture) {
+        this.picture.position.x =
+          Math.sin(time * 65) * strength;
+      }
+    } else if (this.picture) {
+      this.picture.position.x = 0;
+    }
+
+    // DAMAGE FLASH
+    if (data.hitFlash > 0) {
+      data.hitFlash = Math.max(
+        0,
+        data.hitFlash - dt
+      );
+
+      if (this.picture) {
+        this.picture.material.color.setRGB(
+          1,
+          1 - data.hitFlash * 2,
+          1 - data.hitFlash * 2
+        );
+      }
+    } else if (this.picture) {
+      this.picture.material.color.setHex(0xffffff);
+    }
+
     return distance;
   }
+
+  hitReaction(power = 1) {
+    const data = this.group.userData;
+
+    data.hitFlash = 0.35;
+    data.hitShake = Math.min(0.16, 0.08 * power);
+    data.hitShakeTime = 0.18;
+  }
+
+  dispose() {
+    if (this.picture) {
+      this.picture.material.map?.dispose();
+      this.picture.material.dispose();
     }
+
+    this.scene.remove(this.group);
+  }
+  }
+        
