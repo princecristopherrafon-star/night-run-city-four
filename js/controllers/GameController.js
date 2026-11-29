@@ -1485,6 +1485,7 @@ export default class GameController {
 
       knob.style.transform =
         `translate(${x}px, ${y}px)`;
+          };
 
     base.addEventListener(
       "pointerdown",
