@@ -1077,13 +1077,27 @@ this.createPickups();
   }
 
   
+
 setupCameraControls() {
   const canvas = this.view.renderer.domElement;
 
+  document.body.style.touchAction = "none";
   canvas.style.touchAction = "none";
 
-  canvas.addEventListener("pointerdown", event => {
+  window.addEventListener("pointerdown", event => {
     if (!this.playing || this.paused) return;
+
+    // Do not use movement-look gestures on control buttons.
+    const target = event.target;
+
+    if (
+      target?.closest?.(
+        "#joystick, .action, #weaponInventory, #pauseBtn"
+      )
+    ) {
+      return;
+    }
+
     if (this.touchLook) return;
 
     event.preventDefault();
@@ -1091,15 +1105,19 @@ setupCameraControls() {
     this.touchLook = {
       id: event.pointerId,
       x: event.clientX,
-      y: event.clientY
+      y: event.clientY,
+      target
     };
 
-    try {
-      canvas.setPointerCapture(event.pointerId);
-    } catch (error) {
-      console.warn("Pointer capture unavailable:", error);
+    // Keep receiving movement even when the finger leaves the element.
+    if (target?.setPointerCapture) {
+      try {
+        target.setPointerCapture(event.pointerId);
+      } catch (error) {
+        console.warn("Pointer capture unavailable:", error);
+      }
     }
-  });
+  }, { passive: false });
 
   window.addEventListener("pointermove", event => {
     if (
@@ -1120,7 +1138,6 @@ setupCameraControls() {
     this.touchLook.y = event.clientY;
 
     this.player.yaw -= dx * 0.004;
-    
     this.player.pitch = this.THREE.MathUtils.clamp(
       this.player.pitch - dy * 0.003,
       -1.15,
@@ -1139,10 +1156,7 @@ setupCameraControls() {
 
   window.addEventListener("pointerup", releaseLook);
   window.addEventListener("pointercancel", releaseLook);
-  canvas.addEventListener("lostpointercapture", () => {
-    this.touchLook = null;
-  });
-  }
+      }
   
 
   setupActionButtons() {
