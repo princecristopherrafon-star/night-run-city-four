@@ -1,3 +1,4 @@
+
 import Weapon from "../models/Weapon.js";
 
 export default class GameController {
@@ -835,11 +836,7 @@ export default class GameController {
 
       if (enemy.health <= 0) {
         enemy.health = 0;
-        enemy.active = false;
-
-        if (enemy.group) {
-          enemy.group.visible = false;
-        }
+        enemy.die?.();
 
         this.score.kills =
           (this.score.kills || 0) + 1;
@@ -1046,13 +1043,13 @@ export default class GameController {
     for (const enemy of this.view.enemies) {
       if (
         !enemy ||
-        enemy.active === false ||
         !enemy.group ||
         !enemy.group.visible
       ) {
         continue;
       }
 
+      // Keep updating dead enemies so their Death animation can finish.
       enemy.update?.(
         this.player,
         dt,
@@ -1062,6 +1059,14 @@ export default class GameController {
         this.view.obstacles || [],
         this.view.buildings || []
       );
+
+      if (enemy.active === false) {
+        if (enemy.deathFinished) {
+          enemy.group.visible = false;
+        }
+
+        continue;
+      }
 
       const distance = Math.hypot(
         this.player.x - enemy.group.position.x,
@@ -1074,6 +1079,7 @@ export default class GameController {
       );
 
       if (distance < 1.5) {
+        enemy.attack?.();
         this.damagePlayer(10);
       }
     }
@@ -1479,7 +1485,6 @@ export default class GameController {
 
       knob.style.transform =
         `translate(${x}px, ${y}px)`;
-    };
 
     base.addEventListener(
       "pointerdown",
@@ -1971,4 +1976,7 @@ export default class GameController {
 
     this.playAudio();
   }
-        }
+          }
+  
+      
+          
