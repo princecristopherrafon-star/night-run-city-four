@@ -566,7 +566,8 @@ group.add(colorLight);
 
     this.view.pickups = this.pickupObjects;
                        }
-    updateWeaponHud() {
+    
+  updateWeaponHud() {
     const name = this.$("weaponName");
     const ammo = this.$("weaponAmmo");
     const shoot = this.$("shootBtn");
@@ -587,43 +588,51 @@ group.add(colorLight);
       shoot.style.display =
         this.currentWeapon ? "block" : "none";
     }
+
+    this.renderWeaponInventory();
   }
 
-  checkPickupRange() {
-    let nearest = null;
-    let nearestDistance = 2.7;
+  renderWeaponInventory() {
+    const inventory = this.$("weaponInventory");
+    if (!inventory) return;
 
-    for (const pickup of this.pickupObjects) {
-      if (!pickup.visible) continue;
+    inventory.innerHTML = "";
 
-      const distance = Math.hypot(
-        this.player.x - pickup.position.x,
-        this.player.z - pickup.position.z
-      );
+    const types = ["pistol", "rifle", "shotgun"];
 
-      if (distance < nearestDistance) {
-        nearest = pickup;
-        nearestDistance = distance;
+    for (const type of types) {
+      const weapon = this.weapons[type];
+      if (!weapon) continue;
+
+      const button = document.createElement("button");
+      button.className = "weapon-slot";
+
+      if (this.currentWeapon === weapon) {
+        button.classList.add("active");
       }
-    }
-
-    this.nearbyPickup = nearest;
-
-    const button = this.$("pickupBtn");
-
-    if (!button) return;
-
-    if (nearest && this.playing && !this.paused) {
-      button.style.display = "block";
 
       button.textContent =
-        nearest.userData.kind === "weapon"
-          ? "PICK UP " + nearest.userData.label
-          : "PICK UP AMMO";
-    } else {
-      button.style.display = "none";
+        type.toUpperCase() + " · " + weapon.ammo;
+
+      button.addEventListener("click", () => {
+        this.switchWeapon(type);
+      });
+
+      inventory.appendChild(button);
     }
   }
+
+  switchWeapon(type) {
+    const weapon = this.weapons[type];
+    if (!weapon) return;
+
+    this.currentWeapon = weapon;
+
+    this.updateWeaponHud();
+    this.toast(type.toUpperCase() + " EQUIPPED");
+    this.sound(620, 0.1, 0.12, "square");
+  }
+  
 
   collectPickup() {
     const pickup = this.nearbyPickup;
