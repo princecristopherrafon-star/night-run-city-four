@@ -8,6 +8,7 @@ async function startGame() {
   let controller = null;
   let audioManager = null;
   let isShuttingDown = false;
+  let simulationFaulted = false;
 
   try {
     console.log("Loading CS FIRE...");
@@ -53,7 +54,7 @@ async function startGame() {
       saveDAO
     );
 
-    // Connect the dedicated audio system.
+    // Connect the dedicated audio manager.
     audioManager = new AudioManager();
     audioManager.attach(controller);
 
@@ -61,25 +62,14 @@ async function startGame() {
 
     controller.setClock(clock);
 
+    // Initialize the 3D world.
     view.init();
 
     controller.setReady(true);
 
-    // Register game controls.
+    // AudioManager handles all controller bindings,
+    // including the single MUSIC ON / MUSIC OFF listener.
     controller.bind();
-
-    // Keep the audio manager synchronized with
-    // the existing MUSIC ON / MUSIC OFF button.
-    const musicButton = document.getElementById("musicBtn");
-
-    if (musicButton) {
-      musicButton.addEventListener("click", () => {
-        audioManager.setEnabled(
-          controller.musicOn,
-          controller
-        );
-      });
-    }
 
     // Register service worker.
     if ("serviceWorker" in navigator) {
@@ -98,6 +88,10 @@ async function startGame() {
           );
         });
     }
+
+    // ==========================================
+    // FIXED-STEP GAME LOOP
+    // ==========================================
 
     const FIXED_STEP = 1 / 60;
     const MAX_FRAME_TIME = 0.1;
@@ -126,7 +120,8 @@ async function startGame() {
         if (
           controller.playing &&
           !controller.paused &&
-          !controller.gameOver
+          !controller.gameOver &&
+          !simulationFaulted
         ) {
           accumulator += frameTime;
 
@@ -164,10 +159,21 @@ async function startGame() {
         );
 
         accumulator = 0;
+        simulationFaulted = true;
+
+        // Stop repeated update errors.
+        // The page remains available for inspection/reload.
+        console.error(
+          "CS FIRE simulation stopped after a fatal update error."
+        );
       }
     }
 
     animate();
+
+    // ==========================================
+    // CLEANUP
+    // ==========================================
 
     function shutdown() {
       if (isShuttingDown) return;
@@ -184,10 +190,19 @@ async function startGame() {
       }
 
       audioManager?.destroy();
+
+      // Release Three.js resources and renderer.
+      view?.dispose?.();
     }
 
     window.addEventListener(
       "beforeunload",
+      shutdown,
+      { once: true }
+    );
+
+    window.addEventListener(
+      "pagehide",
       shutdown,
       { once: true }
     );
@@ -204,6 +219,18 @@ async function startGame() {
       "CS FIRE STARTUP FAILED:",
       error
     );
+
+    // Clean up anything initialized before the failure.
+    try {
+      audioManager?.destroy();
+      view?.dispose?.();
+      clock?.stop();
+    } catch (cleanupError) {
+      console.warn(
+        "CS FIRE startup cleanup warning:",
+        cleanupError
+      );
+    }
 
     const message =
       error?.stack ||
@@ -226,3 +253,4 @@ async function startGame() {
 }
 
 startGame();
+    
