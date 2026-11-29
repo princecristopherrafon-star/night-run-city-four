@@ -90,7 +90,7 @@ showStartError(error) {
 
     this.bgMusic = new Audio("./assets/BG music.mp3");
     this.bgMusic.loop = true;
-    this.bgMusic.volume = 0.42;
+    this.bgMusic.volume = 1.0;
 
     const enemySoundPaths = [
       "./assets/GA BASA BASA PA NOY [BUDOTS BOMB] DJ PAUL BIGATA REMIX MEME REMIX.mp3",
@@ -1184,8 +1184,13 @@ this.createPickups();
       }
 
       this.initAudio();
-      this.resetGame();
 
+if (this.bgMusic) {
+  this.bgMusic.pause();
+  this.bgMusic.currentTime = 0;
+}
+
+this.resetGame();
       const menu = this.$("menu");
       const hud = this.$("hud");
       const caught = this.$("caught");
@@ -1514,6 +1519,11 @@ updateObstacles() {
   }
 
   bind() {
+    document.addEventListener("pointerdown", () => {
+  if (!this.playing && this.musicOn) {
+    this.playAudio();
+  }
+}, { once: true });
     this.setupJoystick();
     this.setupCameraControls();
     this.setupActionButtons();
