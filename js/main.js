@@ -1,16 +1,29 @@
+async function startGame() {
+const startButton = document.getElementById("start");
 
-import * as THREE from
-  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+try {
+console.log("YUDIPARTMENT: Loading 3D engine...");
 
-import Player from "./models/Player.js";
-import Score from "./models/Score.js";
-import SaveDAO from "./dao/SaveDAO.js";
-import GameView from "./views/GameView.js";
-import GameController from "./controllers/GameController.js";
+// Load Three.js safely.
+const THREE = await import(
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+);
 
-/* =================================
-   GAME INITIALIZATION
-================================= */
+console.log("YUDIPARTMENT: Three.js loaded.");
+
+const [
+  { default: Player },
+  { default: Score },
+  { default: SaveDAO },
+  { default: GameView },
+  { default: GameController }
+] = await Promise.all([
+  import("./models/Player.js"),
+  import("./models/Score.js"),
+  import("./dao/SaveDAO.js"),
+  import("./views/GameView.js"),
+  import("./controllers/GameController.js")
+]);
 
 const player = new Player();
 const score = new Score();
@@ -18,15 +31,7 @@ const saveDAO = new SaveDAO();
 
 score.best = saveDAO.getBest();
 
-/* =================================
-   GAME VIEW
-================================= */
-
 const view = new GameView(THREE);
-
-/* =================================
-   GAME CONTROLLER
-================================= */
 
 const controller = new GameController(
   THREE,
@@ -36,17 +41,23 @@ const controller = new GameController(
   saveDAO
 );
 
-/* =================================
-   GAME CLOCK
-================================= */
-
 const clock = new THREE.Clock();
-
 controller.setClock(clock);
 
-/* =================================
-   MAIN GAME LOOP
-================================= */
+console.log("YUDIPARTMENT: Creating 3D world...");
+
+view.init();
+
+controller.setReady(true);
+controller.bind();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .register("./sw.js")
+    .catch(error => {
+      console.warn("Service Worker:", error);
+    });
+}
 
 let animationStarted = false;
 
@@ -60,65 +71,27 @@ function animate() {
   view.render();
 }
 
-/* =================================
-   START GAME
-================================= */
-
-function startGame() {
-  try {
-    view.init();
-
-    // Register offline service worker
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("./sw.js")
-        .catch(error => {
-          console.warn("Service Worker Error:", error);
-        });
-    }
-
-    // Enable game controller
-    controller.setReady(true);
-    controller.bind();
-
-    // Start animation only once
-    if (!animationStarted) {
-      animationStarted = true;
-      animate();
-    }
-
-    console.log(
-      "NIGHT RUN: CITY OF FOUR READY"
-    );
-
-  } catch (error) {
-    console.error(
-      "NIGHT RUN INITIALIZATION FAILED:",
-      error
-    );
-
-    controller.setReady(false);
-    alert("NIGHT RUN ERROR: " + error.message);
-
-    controller.toast(
-      "3D ENGINE ERROR - CHECK INTERNET OR WEBGL"
-    );
-
-    const startButton =
-      document.getElementById("start");
-
-    if (startButton) {
-      startButton.textContent = "RELOAD GAME";
-      startButton.onclick = () => {
-        window.location.reload();
-      };
-    }
-  }
+if (!animationStarted) {
+  animationStarted = true;
+  animate();
 }
 
-/* =================================
-   INITIALIZE
-================================= */
+console.log("YUDIPARTMENT READY");
+
+} catch (error) {
+console.error("YUDIPARTMENT STARTUP FAILED:", error);
+
+const message = error?.message || String(error);
+
+alert("GAME STARTUP ERROR:\n\n" + message);
+
+if (startButton) {
+  startButton.disabled = false;
+  startButton.textContent = "RELOAD GAME";
+  startButton.onclick = () => window.location.reload();
+}
+
+}
+}
 
 startGame();
-
