@@ -1190,31 +1190,11 @@ makeRamp(0, -31, -39, 6.325, 7);
   }
   
   
+  
   createArenaLights() {
     const THREE = this.THREE;
 
-    // Warm amber lights over the elevated combat platforms.
-    for (const side of [-1, 1]) {
-      const light = new THREE.PointLight(
-        0xffbd68,
-        1.15,
-        30
-      );
-
-      light.position.set(side * 30, 7, -2);
-      this.scene.add(light);
-
-      const rearLight = new THREE.PointLight(
-        0xffbd68,
-        1.25,
-        32
-      );
-
-      rearLight.position.set(side * 9, 10, 34);
-      this.scene.add(rearLight);
-    }
-
-    // Soft central battlefield illumination.
+    // One central light to reduce mobile GPU workload.
     const centerLight = new THREE.PointLight(
       0xe4e8e7,
       0.8,
@@ -1224,6 +1204,7 @@ makeRamp(0, -31, -39, 6.325, 7);
     centerLight.position.set(0, 17, 0);
     this.scene.add(centerLight);
   }
+  
   
 
   createCity() {
