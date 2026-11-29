@@ -14,6 +14,7 @@ export default class Enemy {
     this.health = 100;
     this.active = true;
     this.deadUntil = 0;
+    this.disposed = false;
 
     this.group = new THREE.Group();
 
@@ -22,37 +23,46 @@ export default class Enemy {
       hitFlash: 0,
       mode: "roam",
       hitShake: 0,
-      hitShakeTime: 0
+      hitShakeTime: 0,
+      speed: 1,
+      phase: 0
     };
 
     this.createPicture();
     this.reset(seed);
 
-    scene.add(this.group);
+    this.scene.add(this.group);
   }
 
   createPicture() {
     const THREE = this.THREE;
 
+    if (!this.portraitPaths.length) {
+      console.error("No enemy portrait paths supplied.");
+      return;
+    }
+
     const path =
       this.portraitPaths[
-        this.seed % this.portraitPaths.length
+        Math.abs(this.seed) % this.portraitPaths.length
       ];
 
     if (!path) {
-      console.error(
-        "Enemy portrait path is missing:",
-        this.seed
-      );
+      console.error("Enemy portrait path is missing:", this.seed);
       return;
     }
 
     const texture = this.textureLoader.load(
       path,
       loadedTexture => {
+        if (this.disposed) {
+          loadedTexture.dispose();
+          return;
+        }
+
         const image = loadedTexture.image;
 
-        if (image && image.width && image.height) {
+        if (image && image.width && image.height && this.picture) {
           const aspect = image.width / image.height;
           const height = 3.2;
 
@@ -86,6 +96,7 @@ export default class Enemy {
 
     this.picture = new THREE.Sprite(material);
 
+    // Sprites always face the camera.
     this.picture.center.set(0.5, 0);
     this.picture.scale.set(2.4, 3.2, 1);
     this.picture.position.set(0, 0, 0);
@@ -94,59 +105,64 @@ export default class Enemy {
     this.group.add(this.picture);
   }
 
-reset(index) {
-  this.health = 100;
-  this.active = true;
-  this.deadUntil = 0;
+  reset(index = 0) {
+    this.health = 100;
+    this.active = true;
+    this.deadUntil = 0;
 
-  this.group.visible = true;
+    this.group.visible = true;
+    this.group.position.set(0, 0, 0);
+    this.group.rotation.set(0, 0, 0);
 
-  // Spawn enemies around the arena, not in one straight line.
-  const spawnPoints = [
-    { x: -48, z: -48 },
-    { x: 48, z: -48 },
-    { x: -48, z: 48 },
-    { x: 48, z: 48 }
-  ];
+    // Four different spawn areas around the arena.
+    const spawnPoints = [
+      { x: -48, z: -48 },
+      { x: 48, z: -48 },
+      { x: -48, z: 48 },
+      { x: 48, z: 48 }
+    ];
 
-  const spawn = spawnPoints[index % spawnPoints.length];
+    const spawn = spawnPoints[
+      Math.abs(index) % spawnPoints.length
+    ];
 
-  const x = spawn.x + rand(-3, 3);
-  const z = spawn.z + rand(-3, 3);
+    const x = spawn.x + rand(-3, 3);
+    const z = spawn.z + rand(-3, 3);
 
-  this.group.position.set(x, 0, z);
-  this.group.rotation.set(0, 0, 0);
+    this.group.position.set(x, 0, z);
 
-  const data = this.group.userData;
+    const data = this.group.userData;
 
-  data.mode = "roam";
+    data.mode = "roam";
 
-  data.roamCenterX = x;
-  data.roamCenterZ = z;
+    data.roamCenterX = x;
+    data.roamCenterZ = z;
 
-  data.targetX = x + rand(-6, 6);
-  data.targetZ = z + rand(-6, 6);
+    data.targetX = x + rand(-6, 6);
+    data.targetZ = z + rand(-6, 6);
 
-  data.nextDecision = 0;
-  data.pauseUntil = 0;
+    data.nextDecision = 0;
+    data.pauseUntil = 0;
 
-  data.lastKnownX = x;
-  data.lastKnownZ = z;
+    data.lastKnownX = x;
+    data.lastKnownZ = z;
 
-  data.phase = rand(0, Math.PI * 2);
-  data.speed = rand(0.85, 1.15);
-  data.searchDirection = index % 2 === 0 ? 1 : -1;
+    data.phase = rand(0, Math.PI * 2);
+    data.speed = rand(0.85, 1.15);
 
-  data.hitFlash = 0;
-  data.hitShake = 0;
-  data.hitShakeTime = 0;
+    data.searchDirection =
+      index % 2 === 0 ? 1 : -1;
 
-  if (this.picture) {
-    this.picture.position.set(0, 0, 0);
-    this.picture.material.color.setHex(0xffffff);
+    data.hitFlash = 0;
+    data.hitShake = 0;
+    data.hitShakeTime = 0;
+
+    if (this.picture) {
+      this.picture.position.set(0, 0, 0);
+      this.picture.material.color.setHex(0xffffff);
+    }
   }
-}
-  
+
   chooseRoamTarget(time) {
     const data = this.group.userData;
 
@@ -295,7 +311,9 @@ reset(index) {
     obstacles = [],
     buildings = []
   ) {
-    if (!this.active) return Infinity;
+    if (!this.active || !this.group.visible) {
+      return Infinity;
+    }
 
     const enemy = this.group;
     const data = enemy.userData;
@@ -372,27 +390,41 @@ reset(index) {
       let directionX = moveX / targetDistance;
       let directionZ = moveZ / targetDistance;
 
-      // OBSTACLE AVOIDANCE
+      // Build nearby collision bounds.
       const nearbyObjects = [];
 
-      obstacles.forEach(object => {
+      for (const object of obstacles) {
         const bounds = this.getObstacleBounds(object);
 
         if (bounds) {
-          nearbyObjects.push(bounds);
-        }
-      });
+          const near = Math.hypot(
+            bounds.x - enemy.position.x,
+            bounds.z - enemy.position.z
+          );
 
-      buildings.forEach(object => {
+          if (near < 12) {
+            nearbyObjects.push(bounds);
+          }
+        }
+      }
+
+      for (const object of buildings) {
         const bounds = this.getObstacleBounds(
           object,
           true
         );
 
         if (bounds) {
-          nearbyObjects.push(bounds);
+          const near = Math.hypot(
+            bounds.x - enemy.position.x,
+            bounds.z - enemy.position.z
+          );
+
+          if (near < 12) {
+            nearbyObjects.push(bounds);
+          }
         }
-      });
+      }
 
       const safeDirection = this.getSafeDirection(
         directionX,
@@ -404,7 +436,7 @@ reset(index) {
       directionZ = safeDirection.z;
 
       const step = Math.min(
-        speed * dt,
+        speed * Math.min(dt, 0.05),
         targetDistance
       );
 
@@ -412,14 +444,27 @@ reset(index) {
       enemy.position.z += directionZ * step;
     }
 
-    // KEEP ENEMY ON THE GROUND
+    // Keep enemies inside the arena.
+    enemy.position.x = this.THREE.MathUtils.clamp(
+      enemy.position.x,
+      -72,
+      72
+    );
+
+    enemy.position.z = this.THREE.MathUtils.clamp(
+      enemy.position.z,
+      -72,
+      72
+    );
+
     enemy.position.y = 0;
 
+    // Keep the portrait at ground level.
     if (this.picture) {
       this.picture.position.y = 0;
     }
 
-    // SMOOTH HIT REACTION
+    // HIT SHAKE
     if (data.hitShakeTime > 0) {
       data.hitShakeTime = Math.max(
         0,
@@ -463,17 +508,31 @@ reset(index) {
     const data = this.group.userData;
 
     data.hitFlash = 0.35;
-    data.hitShake = Math.min(0.16, 0.08 * power);
+    data.hitShake = Math.min(
+      0.16,
+      0.08 * power
+    );
+
     data.hitShakeTime = 0.18;
   }
 
   dispose() {
+    if (this.disposed) return;
+
+    this.disposed = true;
+
     if (this.picture) {
-      this.picture.material.map?.dispose();
-      this.picture.material.dispose();
+      const material = this.picture.material;
+
+      if (material) {
+        if (material.map) {
+          material.map.dispose();
+        }
+
+        material.dispose();
+      }
     }
 
     this.scene.remove(this.group);
   }
-  }
-        
+}
