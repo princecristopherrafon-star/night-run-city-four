@@ -1,97 +1,130 @@
+
 async function startGame() {
-const startButton = document.getElementById("start");
+  const startButton = document.getElementById("start");
 
-try {
-console.log("YUDIPARTMENT: Loading 3D engine...");
+  try {
+    console.log("Loading 3D engine...");
 
-// Load Three.js safely.
-const THREE = await import(
-  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-);
+    const THREE = await import(
+      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    );
 
-console.log("YUDIPARTMENT: Three.js loaded.");
+    const [
+      { default: Player },
+      { default: Score },
+      { default: SaveDAO },
+      { default: GameView },
+      { default: GameController }
+    ] = await Promise.all([
+      import("./models/Player.js"),
+      import("./models/Score.js"),
+      import("./dao/SaveDAO.js"),
+      import("./views/GameView.js"),
+      import("./controllers/GameController.js")
+    ]);
 
-const [
-  { default: Player },
-  { default: Score },
-  { default: SaveDAO },
-  { default: GameView },
-  { default: GameController }
-] = await Promise.all([
-  import("./models/Player.js"),
-  import("./models/Score.js"),
-  import("./dao/SaveDAO.js"),
-  import("./views/GameView.js"),
-  import("./controllers/GameController.js")
-]);
+    const player = new Player();
+    const score = new Score();
+    const saveDAO = new SaveDAO();
 
-const player = new Player();
-const score = new Score();
-const saveDAO = new SaveDAO();
+    score.best = saveDAO.getBest();
 
-score.best = saveDAO.getBest();
+    const view = new GameView(THREE);
 
-const view = new GameView(THREE);
+    const controller = new GameController(
+      THREE,
+      view,
+      player,
+      score,
+      saveDAO
+    );
 
-const controller = new GameController(
-  THREE,
-  view,
-  player,
-  score,
-  saveDAO
-);
+    const clock = new THREE.Clock();
+    controller.setClock(clock);
 
-const clock = new THREE.Clock();
-controller.setClock(clock);
+    view.init();
 
-console.log("YUDIPARTMENT: Creating 3D world...");
+    controller.setReady(true);
+    controller.bind();
 
-view.init();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .catch(error => {
+          console.warn("Service Worker:", error);
+        });
+    }
 
-controller.setReady(true);
-controller.bind();
+    // Smooth fixed-step game simulation.
+    const FIXED_STEP = 1 / 60;
+    const MAX_FRAME_TIME = 0.1;
+    const MAX_STEPS = 5;
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(error => {
-      console.warn("Service Worker:", error);
-    });
-}
+    let accumulator = 0;
+    let simulationTime = 0;
 
-let animationStarted = false;
+    function animate() {
+      requestAnimationFrame(animate);
 
-function animate() {
-  requestAnimationFrame(animate);
+      const frameTime = Math.min(
+        clock.getDelta(),
+        MAX_FRAME_TIME
+      );
 
-  const dt = Math.min(clock.getDelta(), 0.04);
-  const time = clock.elapsedTime;
+      if (
+        controller.playing &&
+        !controller.paused &&
+        !controller.gameOver
+      ) {
+        accumulator = Math.min(
+          accumulator + frameTime,
+          FIXED_STEP * MAX_STEPS
+        );
 
-  controller.update(dt, time);
-  view.render();
-}
+        let steps = 0;
 
-if (!animationStarted) {
-  animationStarted = true;
-  animate();
-}
+        while (
+          accumulator >= FIXED_STEP &&
+          steps < MAX_STEPS
+        ) {
+          simulationTime += FIXED_STEP;
 
-console.log("YUDIPARTMENT READY");
+          controller.update(
+            FIXED_STEP,
+            simulationTime
+          );
 
-} catch (error) {
-console.error("YUDIPARTMENT STARTUP FAILED:", error);
+          accumulator -= FIXED_STEP;
+          steps++;
+        }
+      } else {
+        accumulator = 0;
+      }
 
-const message = error?.message || String(error);
+      view.render();
+    }
 
-alert("GAME STARTUP ERROR:\n\n" + message);
+    animate();
 
-if (startButton) {
-  startButton.disabled = false;
-  startButton.textContent = "RELOAD GAME";
-  startButton.onclick = () => window.location.reload();
-}
+    console.log("NIGHT RUN CITY FOUR READY!");
 
-}
+  } catch (error) {
+    console.error("GAME STARTUP FAILED:", error);
+
+    alert(
+      "GAME STARTUP ERROR:\n\n" +
+      (error?.message || String(error))
+    );
+
+    if (startButton) {
+      startButton.disabled = false;
+      startButton.textContent = "RELOAD GAME";
+
+      startButton.onclick = () => {
+        window.location.reload();
+      };
+    }
+  }
 }
 
 startGame();
