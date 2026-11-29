@@ -395,8 +395,18 @@ export default class Enemy {
       Math.abs(index) % SPAWN_POINTS.length
     ];
 
-    const x = spawn.x + rand(-3, 3);
-    const z = spawn.z + rand(-3, 3);
+    // Squad formation faces toward the center of the map (+Z).
+    // Sniper stays behind, rusher takes point, and support units hold the flanks.
+    const formation = {
+      sniper: { x: 0, z: -7 },
+      rusher: { x: 0, z: 5 },
+      commando: { x: -4, z: 0 },
+      blackops: { x: 4, z: 0 }
+    };
+
+    const slot = formation[this.role] || { x: 0, z: 0 };
+    const x = spawn.x + slot.x + rand(-0.5, 0.5);
+    const z = spawn.z + slot.z + rand(-0.5, 0.5);
 
     this.group.position.set(x, 0, z);
 
@@ -796,5 +806,5 @@ export default class Enemy {
     this.scene.remove(this.group);
     this._nearbyBounds.length = 0;
   }
-    }
-              
+}
+    
