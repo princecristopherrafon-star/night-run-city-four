@@ -15,16 +15,23 @@ export default class AudioManager {
   makeAudio() {
     if (this.bgMusic) return;
 
-    this.bgMusic = new Audio("./assets/BG music.mp3");
+    this.bgMusic = new Audio(
+      encodeURI("./assets/BG music.mp3")
+    );
+
     this.bgMusic.loop = true;
     this.bgMusic.volume = 0.75;
     this.bgMusic.preload = "auto";
 
     this.bgMusic.addEventListener("error", () => {
       console.error(
-        "CS FIRE: Lobby music failed to load.",
+        "CS FIRE: Background music failed to load.",
         this.bgMusic.error
       );
+    });
+
+    this.bgMusic.addEventListener("playing", () => {
+      console.log("CS FIRE: Lobby music playing.");
     });
 
     const paths = [
@@ -35,14 +42,17 @@ export default class AudioManager {
     ];
 
     this.enemyAudio = paths.map(src => {
-      const audio = new Audio(src);
+      const audio = new Audio(encodeURI(src));
 
       audio.loop = true;
       audio.preload = "auto";
       audio.volume = 0;
 
       audio.addEventListener("error", () => {
-        console.warn("CS FIRE audio failed:", src);
+        console.warn(
+          "CS FIRE enemy audio failed:",
+          src
+        );
       });
 
       return audio;
@@ -56,7 +66,9 @@ export default class AudioManager {
     controller.bgMusic = this.bgMusic;
     controller.enemyAudio = this.enemyAudio;
 
-    controller.makeAudio = () => this.makeAudio();
+    controller.makeAudio = () => {
+      this.makeAudio();
+    };
 
     controller.playAudio = () => {
       this.playLobbyMusic(controller);
@@ -88,6 +100,67 @@ export default class AudioManager {
       this.updateAmbient(distance, controller);
     };
 
+    // Replace bind so the old pointerdown music
+    // handler cannot accidentally toggle music off.
+    controller.bind = () => {
+      this.makeAudio();
+
+      controller.setupButtons();
+
+      // Remove the old music button event listener.
+      const oldButton =
+        document.getElementById("musicBtn");
+
+      if (oldButton) {
+        const musicButton = oldButton.cloneNode(true);
+
+        oldButton.replaceWith(musicButton);
+
+        musicButton.textContent = "MUSIC ON";
+
+        musicButton.addEventListener("click", () => {
+          // First tap starts music.
+          // A later tap stops it.
+          const shouldEnable =
+            !this.musicOn ||
+            this.bgMusic.paused;
+
+          this.setEnabled(
+            shouldEnable,
+            controller
+          );
+
+          musicButton.textContent =
+            this.musicOn
+              ? "MUSIC ON"
+              : "MUSIC OFF";
+        });
+      }
+
+      controller.setupJoystick();
+      controller.setupCameraControls();
+      controller.setupKeyboardControls();
+
+      document.addEventListener(
+        "visibilitychange",
+        () => {
+          if (document.hidden) {
+            if (
+              controller.playing &&
+              !controller.paused
+            ) {
+              controller.pause();
+            }
+
+            this.pauseAllMusic();
+          }
+        }
+      );
+
+      // Do not autoplay here.
+      // The user starts lobby music with MUSIC ON.
+    };
+
     return this;
   }
 
@@ -95,6 +168,7 @@ export default class AudioManager {
     this.makeAudio();
 
     if (
+      !this.musicOn ||
       !controller.musicOn ||
       controller.playing ||
       controller.paused ||
@@ -105,23 +179,30 @@ export default class AudioManager {
     }
 
     if (this.bgMusic.paused) {
+      this.bgMusic.currentTime = 0;
+
       const promise = this.bgMusic.play();
 
       if (promise?.catch) {
         promise.catch(error => {
           console.warn(
-            "CS FIRE: Lobby music needs a user interaction.",
+            "CS FIRE: Lobby music playback blocked.",
             error
           );
         });
       }
     }
+  }
 
-    this.resumeContext();
+  pauseLobbyMusic() {
+    if (!this.bgMusic) return;
+
+    this.bgMusic.pause();
+    this.bgMusic.currentTime = 0;
   }
 
   pauseAllMusic() {
-    this.bgMusic?.pause();
+    this.pauseLobbyMusic();
 
     for (const audio of this.enemyAudio) {
       audio.pause();
@@ -191,8 +272,8 @@ export default class AudioManager {
 
     this.resumeContext();
 
-    // Never let lobby music continue during gameplay.
-    this.bgMusic?.pause();
+    // Always stop lobby music when gameplay starts.
+    this.pauseLobbyMusic();
   }
 
   resumeContext() {
@@ -215,15 +296,15 @@ export default class AudioManager {
     volume = 0.35,
     type = "sawtooth"
   ) {
-    if (!this.context || !this.masterGain) {
+    if (
+      !this.context ||
+      !this.masterGain ||
+      !this.musicOn
+    ) {
       return;
     }
 
-    if (!this.musicOn) return;
-
-    if (this.context.state === "suspended") {
-      this.resumeContext();
-    }
+    this.resumeContext();
 
     try {
       const oscillator =
@@ -327,9 +408,9 @@ export default class AudioManager {
     controller.musicOn = this.musicOn;
 
     if (!this.musicOn) {
-      this.pauseAllMusic();
+      this.pauseLobbyMusic();
 
-      if (this.masterGain) {
+      if (this.masterGain && this.context) {
         this.masterGain.gain.setTargetAtTime(
           0,
           this.context.currentTime,
@@ -348,7 +429,11 @@ export default class AudioManager {
       );
     }
 
-    if (!controller.playing) {
+    if (
+      !controller.playing &&
+      !controller.paused &&
+      !controller.gameOver
+    ) {
       this.playLobbyMusic(controller);
     }
   }
@@ -366,5 +451,4 @@ export default class AudioManager {
       this.context.close().catch(() => {});
     }
   }
-      }
-        
+  }
