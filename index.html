@@ -71,12 +71,121 @@
         >
           MUSIC ON
         </button>
+
+        <button
+          id="aboutBtn"
+          class="secondary-button"
+          type="button"
+        >
+          ABOUT
+        </button>
       </div>
 
       <div class="lobby-footer">
         <span>FIRST PERSON SHOOTER</span>
         <span>CS FIRE</span>
       </div>
+
+      <div
+        style="
+          margin-top:12px;
+          text-align:center;
+          color:#aeb8c8;
+          font-size:12px;
+          letter-spacing:1px;
+        "
+      >
+        DEVELOPED BY
+        <strong style="color:#ffffff;">
+          PRINCE CRISTOPHER RAFON
+        </strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT SCREEN -->
+  <section
+    id="aboutScreen"
+    class="screen overlay-screen"
+    style="
+      display:none;
+      position:fixed;
+      inset:0;
+      z-index:1000;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      background:rgba(3,6,12,0.96);
+    "
+  >
+    <div
+      class="overlay-panel"
+      style="
+        width:min(100%,420px);
+        text-align:center;
+        padding:28px 22px;
+        border:1px solid rgba(255,255,255,0.14);
+        border-radius:16px;
+        background:#101725;
+      "
+    >
+      <span class="panel-label">GAME INFORMATION</span>
+
+      <h2 style="font-size:34px;margin:14px 0;">
+        CS <span style="color:#ff3b35;">FIRE</span>
+      </h2>
+
+      <p style="color:#aeb8c8;line-height:1.6;">
+        A first-person survival shooter.
+        Explore the battlefield, collect weapons,
+        eliminate enemies, and survive.
+      </p>
+
+      <div
+        style="
+          margin:26px 0;
+          padding:20px 12px;
+          border-radius:12px;
+          background:rgba(255,255,255,0.05);
+        "
+      >
+        <span
+          style="
+            display:block;
+            color:#aeb8c8;
+            font-size:11px;
+            letter-spacing:2px;
+            margin-bottom:10px;
+          "
+        >
+          DEVELOPED BY
+        </span>
+
+        <strong
+          style="
+            display:block;
+            color:#ffffff;
+            font-size:19px;
+            letter-spacing:0.5px;
+          "
+        >
+          Prince Cristopher Rafon
+        </strong>
+      </div>
+
+      <p style="color:#7f8b9e;font-size:12px;">
+        © 2026 Prince Cristopher Rafon.
+        All rights reserved.
+      </p>
+
+      <button
+        id="closeAboutBtn"
+        class="primary-button"
+        type="button"
+        style="margin-top:20px;"
+      >
+        BACK TO MENU
+      </button>
     </div>
   </section>
 
@@ -263,6 +372,28 @@
     role="status"
     aria-live="polite"
   ></div>
+
+  <!-- ABOUT BUTTON LOGIC -->
+  <script>
+    (() => {
+      const aboutBtn = document.getElementById("aboutBtn");
+      const closeAboutBtn = document.getElementById("closeAboutBtn");
+      const aboutScreen = document.getElementById("aboutScreen");
+      const menu = document.getElementById("menu");
+
+      if (!aboutBtn || !closeAboutBtn || !aboutScreen || !menu) {
+        return;
+      }
+
+      aboutBtn.addEventListener("click", () => {
+        aboutScreen.style.display = "flex";
+      });
+
+      closeAboutBtn.addEventListener("click", () => {
+        aboutScreen.style.display = "none";
+      });
+    })();
+  </script>
 
   <script
     type="module"
