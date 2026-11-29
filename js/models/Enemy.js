@@ -90,6 +90,7 @@ export default class Enemy {
     this._boundsTimer = 0;
     this._hitTimer = 0;
     this._deathTimer = 0;
+    this._attackCooldown = 0;
 
     this.group = new THREE.Group();
 
@@ -269,20 +270,35 @@ export default class Enemy {
         }
 
         this.mixer.addEventListener("finished", event => {
-          if (event.action === this.currentAction) {
-            const finishedName = this.currentActionName;
-            this.currentAction = null;
-            this.currentActionName = "";
+          if (event.action !== this.currentAction) return;
 
-            if (finishedName === "death") {
-              this.deathFinished = true;
-            } else if (finishedName === "hit" && this.active) {
-              this.playLocomotion();
-            }
+          const finishedName = this.currentActionName;
+
+          this.currentAction = null;
+          this.currentActionName = "";
+
+          if (finishedName === "death") {
+            this.deathFinished = true;
+          } else if (
+            (finishedName === "hit" || finishedName === "attack") &&
+            this.active
+          ) {
+            this.playLocomotion();
           }
         });
 
-        this.playAnimation("idle", 0.15);
+        // If this enemy died while its GLB was loading, play Death now.
+        if (!this.active) {
+          const played = this.playAnimation("death", 0.12, false);
+
+          if (!played) {
+            this.deathFinished = true;
+          }
+        } else {
+          this.playAnimation("idle", 0.15);
+        }
+      } else if (!this.active) {
+        this.deathFinished = true;
       }
 
       console.info(
@@ -301,6 +317,9 @@ export default class Enemy {
       );
 
       // The fallback portrait remains visible if model loading fails.
+      if (!this.active) {
+        this.deathFinished = true;
+      }
     }
   }
 
@@ -345,9 +364,7 @@ export default class Enemy {
       loop ? Infinity : 1
     );
 
-    if (!loop) {
-      action.clampWhenFinished = true;
-    }
+    action.clampWhenFinished = !loop;
 
     action.fadeIn(fade);
     action.play();
@@ -360,6 +377,16 @@ export default class Enemy {
 
   playLocomotion() {
     if (!this.active || this.disposed) return;
+
+    // Do not interrupt a one-shot combat animation.
+    if (
+      this.currentAction &&
+      (this.currentActionName === "attack" ||
+       this.currentActionName === "hit") &&
+      this.currentAction.isRunning()
+    ) {
+      return;
+    }
 
     const data = this.group.userData;
     const moving = data.moving === true;
@@ -431,6 +458,7 @@ export default class Enemy {
 
     this._hitTimer = 0;
     this._deathTimer = 0;
+    this._attackCooldown = 0;
     this._boundsTimer = 0;
     this._nearbyBounds.length = 0;
 
@@ -545,9 +573,21 @@ export default class Enemy {
       this.mixer.update(dt);
     }
 
+    // Dead enemies still need updates so their Death clip can finish.
     if (!this.active) {
+      this._deathTimer += dt;
+
+      if (!this.mixer && this._deathTimer >= 2.5) {
+        this.deathFinished = true;
+      }
+
       return Infinity;
     }
+
+    this._attackCooldown = Math.max(
+      0,
+      this._attackCooldown - dt
+    );
 
     const enemy = this.group;
     const data = enemy.userData;
@@ -757,9 +797,24 @@ export default class Enemy {
   }
 
   // ==========================================
-  // DEATH
+  // ATTACK
   // ==========================================
 
+  attack() {
+    if (!this.active || this.disposed || !this.mixer) return false;
+
+    if (this._attackCooldown > 0 || this._hitTimer > 0) {
+      return false;
+    }
+
+    if (!this.findAnimation("attack")) {
+      return false;
+    }
+
+    this._attackCooldown = 0.9;
+
+    return this.playAnimation("attack", 0.08, false);
+  }
   die() {
     if (!this.active) return;
 
@@ -767,17 +822,20 @@ export default class Enemy {
     this.deathFinished = false;
     this._deathTimer = 0;
 
-    const played = this.playAnimation("death", 0.12, false);
+    // If the model has loaded, start Death immediately.
+    // Otherwise loadModel() will start it when the GLB finishes loading.
+    if (this.mixer) {
+      const played = this.playAnimation("death", 0.12, false);
 
-    if (!played) {
-      this.deathFinished = true;
+      if (!played) {
+        this.deathFinished = true;
+      }
     }
   }
 
   // ==========================================
   // DISPOSE
   // ==========================================
-
   dispose() {
     if (this.disposed) return;
 
@@ -807,4 +865,4 @@ export default class Enemy {
     this._nearbyBounds.length = 0;
   }
 }
-    
+  
