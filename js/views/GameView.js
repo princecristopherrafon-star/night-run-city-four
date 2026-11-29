@@ -22,6 +22,7 @@ export default class GameView {
     this.pickups = [];
     this.landmarks = [];
     this.floorZones = [];
+    this.boxGeometries = new Map();
 
     this.portraitPaths = [
       "./assets/63.jpg",
@@ -206,6 +207,7 @@ export default class GameView {
     });
   }
 
+  
   addBox(
     parent,
     x,
@@ -219,18 +221,29 @@ export default class GameView {
   ) {
     const THREE = this.THREE;
 
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(
+    // Reuse box geometry with matching dimensions
+    const key = `${width}|${height}|${depth}`;
+
+    let geometry = this.boxGeometries.get(key);
+
+    if (!geometry) {
+      geometry = new THREE.BoxGeometry(
         width,
         height,
         depth
-      ),
+      );
+
+      this.boxGeometries.set(key, geometry);
+    }
+
+    const mesh = new THREE.Mesh(
+      geometry,
       material
     );
 
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
 
     parent.add(mesh);
 
@@ -248,6 +261,7 @@ export default class GameView {
 
     return mesh;
   }
+  
 
   addTrim(
     parent,
