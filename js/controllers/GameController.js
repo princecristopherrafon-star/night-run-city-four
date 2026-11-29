@@ -857,10 +857,9 @@ const box = new this.THREE.Box3()
 ) {
     nearestDistance = distance;
     nearestEnemy = enemy;
+     }
+   }
   }
-        }
-        }
-      }
 
       if (nearestEnemy) {
         hitCounts.set(
