@@ -2,972 +2,155 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-
-<meta name="theme-color" content="#111619">
-<meta name="description" content="YUDIPARTMENT - Tactical 3D Combat Arena">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-<title>YUDIPARTMENT | Tactical Combat Arena</title>
-
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./css/style.css">
-
-<style>
-:root {
-  --tactical-orange: #e58b32;
-  --tactical-dark: #111619;
-  --tactical-panel: rgba(17,22,25,.94);
-  --tactical-white: #f1f1ed;
-  --tactical-gray: #a8afb2;
-}
-
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  background: #080b0e;
-  overscroll-behavior: none;
-}
-
-body {
-  position: fixed;
-  inset: 0;
-  font-family: Arial, Helvetica, sans-serif;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-#game {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  background: #879198;
-}
-
-#game canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-/* =================================
-   GAME HUD
-================================= */
-
-#hud {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: none;
-  pointer-events: none;
-}
-
-#hud .action {
-  position: absolute;
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  border: 1px solid #ffffff35;
-  background: linear-gradient(145deg,#343a3e,#14181b);
-  color: #f3f3f3;
-  box-shadow: 0 7px 18px #0009,inset 0 1px 0 #ffffff20;
-  backdrop-filter: blur(8px);
-  transition: transform .12s,background .12s;
-}
-
-#hud .action:active {
-  transform: scale(.92);
-  background: #a65f28;
-}
-
-.pill {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 12px);
-  padding: 8px 12px;
-  border: 1px solid #ffffff25;
-  border-radius: 5px;
-  background: #111619dc;
-  color: #f1f1ed;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  pointer-events: none;
-}
-
-#distance {
-  left: 14px;
-}
-
-#status {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-#stamina {
-  right: 14px;
-}
-
-/* WEAPON HUD */
-
-#weaponHUD {
-  position: absolute;
-  left: 16px;
-  top: calc(env(safe-area-inset-top) + 54px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 15px;
-  border: 1px solid #ffffff26;
-  border-left: 3px solid var(--tactical-orange);
-  border-radius: 8px;
-  background: var(--tactical-panel);
-  color: var(--tactical-white);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  backdrop-filter: blur(12px);
-  pointer-events: none;
-}
-
-#weaponName {
-  color: #f0a34d;
-  font-weight: 900;
-}
-
-#weaponAmmo {
-  color: #fff;
-  font-weight: 900;
-}
-
-/* WEAPON INVENTORY AREA */
-
-#weaponInventory {
-  position: absolute;
-  left: 16px;
-  top: calc(env(safe-area-inset-top) + 105px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: 230px;
-  pointer-events: auto;
-}
-
-.weapon-slot {
-  min-width: 62px;
-  min-height: 44px;
-  padding: 7px 10px;
-  border: 1px solid #ffffff40;
-  border-radius: 7px;
-  background: #111619ef;
-  color: #f1f1ed;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: .5px;
-}
-
-.weapon-slot.active {
-  border: 2px solid #f0a34d;
-  color: #f0a34d;
-  background: #382414ed;
-}
-
-/* CROSSHAIR */
-
-#cross {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  border: 1px solid #fff;
-  border-radius: 50%;
-  transform: translate(-50%,-50%);
-  box-shadow: 0 0 5px #000;
-}
-
-#warning {
-  position: absolute;
-  top: 20%;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ff5b45;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  text-align: center;
-  opacity: 0;
-  text-shadow: 0 2px 8px #000;
-  white-space: nowrap;
-}
-
-#bottomhint {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  color: #d0d0d080;
-  font-size: 8px;
-  letter-spacing: 1px;
-  text-shadow: 0 2px 5px #000;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* =================================
-   BIGGER JOYSTICK
-================================= */
-
-#joystick {
-  position: absolute;
-  left: 18px;
-  bottom: calc(env(safe-area-inset-bottom) + 25px);
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  border: 2px solid #d6d6d64d;
-  background: radial-gradient(circle,#555b6030,#111619a8);
-  box-shadow: inset 0 0 25px #0009,0 6px 20px #0008;
-  pointer-events: auto;
-  touch-action: none;
-}
-
-#stick {
-  position: absolute;
-  width: 76px;
-  height: 76px;
-  left: 50%;
-  top: 50%;
-  margin-left: -38px;
-  margin-top: -38px;
-  border-radius: 50%;
-  border: 2px solid #ffffff70;
-  background: linear-gradient(145deg,#737b80,#252b2f);
-  box-shadow: 0 5px 14px #000b,inset 0 1px 2px #ffffff55;
-  pointer-events: none;
-}
-
-/* =================================
-   BIGGER ACTION BUTTONS
-================================= */
-
-#hud .action:not(#pauseBtn):not(#pickupBtn) {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 1px;
-}
-
-#jump {
-  right: 132px;
-  bottom: calc(env(safe-area-inset-bottom) + 30px);
-}
-
-#sprint {
-  right: 18px;
-  bottom: calc(env(safe-area-inset-bottom) + 30px);
-  border-color: #e58b3270 !important;
-  color: #f0a34d !important;
-}
-
-#shootBtn {
-  display: none;
-  right: 18px;
-  bottom: calc(env(safe-area-inset-bottom) + 145px);
-  width: 100px;
-  height: 100px;
-  border: 2px solid #f09a3e !important;
-  background: linear-gradient(145deg,#75431f,#24170e) !important;
-  color: #ffc078 !important;
-  box-shadow: 0 0 0 5px #e58b321c,0 8px 22px #000b;
-}
-
-#pickupBtn {
-  display: none;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 150px);
-  transform: translateX(-50%);
-  width: auto;
-  min-width: 116px;
-  height: 52px;
-  padding: 0 18px;
-  border-radius: 10px;
-  border: 1px solid #f0a34d !important;
-  background: linear-gradient(145deg,#a9682d,#633b1e) !important;
-  color: #fff !important;
-  font-size: 11px;
-  font-weight: 900;
-}
-
-#hud .control-icon {
-  display: block;
-  font-size: 36px;
-  line-height: 1;
-}
-
-#hud .control-label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 1.2px;
-}
-
-#pauseBtn {
-  position: absolute;
-  right: 15px;
-  top: calc(env(safe-area-inset-top) + 65px);
-  width: 46px;
-  height: 46px;
-  border-radius: 8px;
-  font-size: 21px;
-}
-
-/* =================================
-   SCREEN EFFECTS
-================================= */
-
-#vignette {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: radial-gradient(ellipse,transparent 30%,#000b 100%);
-}
-
-#grain {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: .06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-}
-
-#weaponFlash {
-  position: fixed;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  width: 54px;
-  height: 54px;
-  margin: -27px 0 0 -27px;
-  border-radius: 50%;
-  background: radial-gradient(circle,#fff 0%,#fff4a6 18%,#ff9a35 40%,transparent 72%);
-  filter: blur(2px);
-  opacity: 0;
-  transform: scale(.45);
-  pointer-events: none;
-  transition: opacity .05s,transform .05s;
-}
-
-/* =================================
-   FULL SCREEN TACTICAL LOBBY
-================================= */
-
-#menu {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  padding: clamp(22px,5vw,70px);
-  overflow-y: auto;
-  background:
-    linear-gradient(90deg,rgba(5,8,10,.96) 0%,rgba(5,8,10,.72) 48%,rgba(5,8,10,.35) 100%),
-    radial-gradient(ellipse at 75% 45%,#59402755,transparent 55%),
-    linear-gradient(135deg,#20282d,#080b0e 70%);
-}
-
-/* Remove the old window appearance */
-
-#menu .panel {
-  width: 100%;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-  padding: 20px 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  text-align: left;
-}
-
-#menu .kicker {
-  color: #e58b32;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 3px;
-}
-
-#menu .logo {
-  max-width: 720px;
-  margin: 24px 0 15px;
-  color: #f1f1ed;
-  font-size: clamp(42px,9vw,100px);
-  line-height: .95;
-  font-weight: 1000;
-  letter-spacing: -4px;
-  overflow-wrap: anywhere;
-  text-shadow: 0 8px 35px #000;
-}
-
-#menu .logo span {
-  color: #e58b32;
-}
-
-#menu .mission-tag {
-  display: inline-block;
-  width: fit-content;
-  margin-bottom: 20px;
-  padding: 9px 14px;
-  color: #f0a34d;
-  background: #e58b3220;
-  border: 1px solid #e58b3270;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-#menu .subtitle {
-  max-width: 480px;
-  color: #c0c6c8;
-  font-size: 15px;
-  line-height: 1.8;
-  margin-bottom: 24px;
-}
-
-#menu .mission-status {
-  margin: 15px 0 30px;
-  color: #d6d9d8;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 1.5px;
-}
-
-#menu .status-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 9px;
-  border-radius: 50%;
-  background: #e58b32;
-  box-shadow: 0 0 12px #e58b32;
-}
-
-#menu .primary {
-  width: min(330px,100%);
-  min-height: 62px;
-  color: #171717;
-  background: linear-gradient(135deg,#f2a34d,#c86c24);
-  border: 1px solid #ffc078;
-  border-radius: 3px;
-  font-size: 14px;
-  font-weight: 1000;
-  letter-spacing: 2px;
-  cursor: pointer;
-  box-shadow: 0 8px 30px #0008;
-}
-
-#menu .primary:active {
-  transform: scale(.97);
-}
-
-#menu .secondary {
-  width: min(330px,100%);
-  min-height: 48px;
-  margin-top: 12px;
-  color: #ddd;
-  background: #171d21cc;
-  border: 1px solid #ffffff35;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 1.5px;
-  cursor: pointer;
-}
-
-#menu .small {
-  margin-top: 28px;
-  color: #929a9d;
-  font-size: 10px;
-  line-height: 1.8;
-  letter-spacing: 1.5px;
-}
-
-#menu .credit {
-  margin-top: 18px;
-  color: #737d81;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-
-#menu .credit b {
-  color: #d9d9d5;
-}
-
-/* =================================
-   PAUSE MENU
-================================= */
-
-#pauseLayer,
-#caught {
-  position: fixed;
-  inset: 0;
-  z-index: 12;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 22px;
-  background: #05070bf2;
-  text-align: center;
-}
-
-#pauseLayer .panel {
-  width: min(420px,95%);
-  padding: 30px 22px;
-  background: #111619;
-  border: 1px solid #ffffff25;
-  border-left: 4px solid #e58b32;
-}
-
-#pauseLayer .kicker {
-  color: #e58b32;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-#pauseLayer .logo {
-  margin: 20px 0;
-  color: #f1f1ed;
-  font-size: 40px;
-  font-weight: 1000;
-}
-
-#pauseLayer .primary,
-#pauseLayer .secondary {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 10px;
-  border-radius: 4px;
-  font-weight: 900;
-  letter-spacing: 1px;
-}
-
-#pauseLayer .primary {
-  color: #171717;
-  background: linear-gradient(135deg,#f2a34d,#c86c24);
-  border: 1px solid #ffc078;
-}
-
-#pauseLayer .secondary {
-  color: #ddd;
-  background: #252c30;
-  border: 1px solid #ffffff25;
-}
-
-/* =================================
-   GAME OVER
-================================= */
-
-#caught {
-  background: radial-gradient(ellipse at center,#3b100f 0%,#160b0b 48%,#050607 100%);
-}
-
-.death-panel {
-  width: min(560px,95%);
-  padding: 30px 15px;
-  text-align: center;
-}
-
-.death-kicker {
-  color: #e58b32;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 3px;
-}
-
-.death-title {
-  margin: 30px 0 5px;
-  color: #ff3b32;
-  font-size: clamp(46px,12vw,86px);
-  font-weight: 1000;
-  line-height: .95;
-  letter-spacing: -3px;
-  text-shadow: 0 0 10px #ff332b,0 0 35px #ff171799,0 0 75px #ff171755;
-  animation: deathPulse 1.4s infinite alternate;
-}
-
-.death-subtitle {
-  margin-top: 16px;
-  color: #f2a34d;
-  font-size: clamp(20px,6vw,34px);
-  font-weight: 1000;
-  letter-spacing: 2px;
-}
-
-.death-message {
-  margin: 28px 0;
-  color: #b5b5b5;
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-#caught .primary {
-  width: 100%;
-  min-height: 54px;
-  color: #171717;
-  background: linear-gradient(135deg,#f2a34d,#c86c24);
-  border: 1px solid #ffc078;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 1000;
-  letter-spacing: 1.5px;
-}
-
-@keyframes deathPulse {
-  from {
-    transform: scale(1);
-    opacity: .85;
-  }
-  to {
-    transform: scale(1.04);
-    opacity: 1;
-  }
-}
-
-/* =================================
-   TOAST
-================================= */
-
-#toast {
-  position: fixed;
-  z-index: 20;
-  left: 50%;
-  top: 24%;
-  transform: translateX(-50%);
-  padding: 10px 16px;
-  background: #07131de8;
-  border: 1px solid #e58b3266;
-  border-radius: 5px;
-  color: #f2a34d;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .2s;
-}
-
-/* =================================
-   MOBILE LOBBY
-================================= */
-
-@media(max-width:600px) {
-  #menu {
-    padding: 25px;
-    background:
-      linear-gradient(90deg,#080b0ef5,#080b0ebd),
-      radial-gradient(ellipse at 80% 35%,#79502b55,transparent 65%),
-      #080b0e;
-  }
-
-  #menu .panel {
-    justify-content: center;
-  }
-
-  #menu .logo {
-    font-size: clamp(42px,12vw,68px);
-    letter-spacing: -2px;
-  }
-
-  #menu .subtitle {
-    font-size: 13px;
-  }
-}
-
-/* SMALL PHONES: KEEP CONTROLS BIG */
-
-@media(max-width:390px) {
-  #weaponHUD {
-    top: calc(env(safe-area-inset-top) + 52px);
-    font-size: 9px;
-    gap: 7px;
-  }
-
-  #weaponInventory {
-    top: calc(env(safe-area-inset-top) + 102px);
-    max-width: 190px;
-  }
-
-  #joystick {
-    width: 160px;
-    height: 160px;
-    left: 12px;
-    bottom: calc(env(safe-area-inset-bottom) + 20px);
-  }
-
-  #stick {
-    width: 68px;
-    height: 68px;
-    margin-left: -34px;
-    margin-top: -34px;
-  }
-
-  #hud .action:not(#pauseBtn):not(#pickupBtn) {
-    width: 88px;
-    height: 88px;
-  }
-
-  #hud .control-icon {
-    font-size: 32px;
-  }
-
-  #hud .control-label {
-    font-size: 10px;
-  }
-
-  #jump {
-    right: 108px;
-  }
-
-  #sprint {
-    right: 10px;
-  }
-
-  #shootBtn {
-    width: 88px;
-    height: 88px;
-    right: 10px;
-    bottom: calc(env(safe-area-inset-bottom) + 130px);
-  }
-
-  #menu {
-    padding: 20px;
-  }
-}
-
-/* SHORT SCREENS */
-
-@media(max-height:500px) {
-  #menu {
-    padding: 15px 25px;
-  }
-
-  #menu .panel {
-    justify-content: center;
-  }
-
-  #menu .logo {
-    margin: 10px 0;
-    font-size: 42px;
-  }
-
-  #menu .mission-status {
-    margin: 8px 0 15px;
-  }
-
-  #menu .small {
-    margin-top: 12px;
-  }
-}
-</style>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  >
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="NIGHT RUN CITY FOUR — survive the night.">
+  <title>NIGHT RUN CITY FOUR</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/style.css">
 </head>
 
 <body>
+  <div id="game-container"></div>
 
-<!-- GAME WORLD -->
+  <!-- MAIN LOBBY -->
+  <section id="menu" class="screen lobby-screen">
+    <div class="lobby-background"></div>
+    <div class="lobby-content">
+      <div class="game-brand">
+        <span class="brand-small">WELCOME TO</span>
+        <h1>NIGHT RUN <span>CITY FOUR</span></h1>
+        <p class="brand-subtitle">SURVIVE THE NIGHT</p>
+      </div>
 
-<div id="game"></div>
-<div id="vignette"></div>
-<div id="weaponFlash"></div>
-<div id="grain"></div>
+      <div class="lobby-panel">
+        <p class="panel-label">MISSION STATUS</p>
+        <h2>THE NIGHT IS NOT OVER</h2>
+        <p class="panel-description">
+          Explore the area, collect weapons, and survive as long as you can.
+        </p>
 
-<!-- GAME HUD -->
+        <button id="start" class="primary-button" type="button">
+          START GAME
+        </button>
 
-<div id="hud">
+        <button id="musicBtn" class="secondary-button" type="button">
+          MUSIC ON
+        </button>
+      </div>
 
-  <button id="pauseBtn" class="action" aria-label="Pause">Ⅱ</button>
+      <div class="lobby-footer">
+        <span>FIRST PERSON SURVIVAL</span>
+        <span>VERSION 4</span>
+      </div>
+    </div>
+  </section>
 
-  <div class="pill" id="distance">THREAT: -- m</div>
-  <div class="pill" id="status">CITY SECTOR 01</div>
-  <div class="pill" id="stamina">STAMINA 100%</div>
+  <!-- GAME HUD -->
+  <section id="hud" class="hud" style="display:none">
+    <div class="hud-top">
+      <div class="hud-card">
+        <span class="hud-label">SURVIVAL TIME</span>
+        <strong id="timer">00:00</strong>
+      </div>
 
-  <div id="weaponHUD">
-    <span id="weaponName">NO WEAPON</span>
-    <span id="weaponAmmo">AMMO --</span>
-  </div>
+      <div class="hud-card health-card">
+        <span class="hud-label">HEALTH</span>
+        <strong><span id="health">100</span>%</strong>
+      </div>
 
-  <div id="weaponInventory"></div>
-
-  <div id="cross"></div>
-
-  <div id="warning">SOMETHING IS RIGHT BEHIND YOU</div>
-
-  <div id="bottomhint">
-    DRAG TO LOOK · JOYSTICK TO MOVE · HOLD SPRINT · JUMP TO VAULT
-  </div>
-
-  <div id="joystick">
-    <div id="stick"></div>
-  </div>
-
-  <button class="action" id="jump" aria-label="Jump">
-    <span class="control-icon">↑</span>
-    <span class="control-label">JUMP</span>
-  </button>
-
-  <button class="action" id="sprint" aria-label="Sprint">
-    <span class="control-icon">⚡</span>
-    <span class="control-label">SPRINT</span>
-  </button>
-
-  <button class="action" id="shootBtn" aria-label="Shoot">
-    <span class="control-icon">◎</span>
-    <span class="control-label">FIRE</span>
-  </button>
-
-  <button class="action" id="pickupBtn" aria-label="Pick up">
-    <span class="control-icon">✋</span>
-    <span class="control-label">PICK UP</span>
-  </button>
-
-</div>
-
-<div id="toast"></div>
-
-<!-- PAUSE MENU -->
-
-<div id="pauseLayer">
-  <div class="panel">
-    <div class="kicker">TAKE A BREATH</div>
-    <div class="logo">PAUSED</div>
-    <button class="primary" id="resumeBtn">RESUME RUN</button>
-    <button class="secondary" id="restartBtn">RESTART</button>
-  </div>
-</div>
-
-<!-- FULL SCREEN MAIN LOBBY -->
-
-<div id="menu">
-  <div class="panel">
-
-    <div class="kicker">
-      YUDIPARTMENT // TACTICAL COMBAT DIVISION
+      <button id="pauseBtn" class="hud-icon-button" type="button" aria-label="Pause">
+        ||
+      </button>
     </div>
 
-    <div class="logo">
-      YUDI<span>PARTMENT</span>
+    <div class="crosshair" aria-hidden="true">
+      <span></span>
+      <span></span>
     </div>
 
-    <div class="mission-tag">
-      OPERATION // CITY ASSAULT
+    <div class="weapon-panel">
+      <div class="weapon-information">
+        <span class="hud-label">EQUIPPED WEAPON</span>
+        <strong id="weaponName">NO WEAPON</strong>
+        <span id="weaponAmmo">AMMO --</span>
+      </div>
+      <div id="weaponInventory" class="weapon-inventory"></div>
     </div>
 
-    <div class="subtitle">
-      HOSTILE FORCES HAVE TAKEN CONTROL OF THE SECTOR.
-      Enter the battlefield, secure weapons, eliminate threats,
-      and survive.
+    <div class="mobile-controls">
+      <div id="joystick" class="joystick" aria-label="Movement joystick">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+
+      <div class="action-controls">
+        <button id="jumpBtn" class="control-button jump-button" type="button">
+          JUMP
+        </button>
+
+        <button id="sprintBtn" class="control-button sprint-button" type="button">
+          RUN
+        </button>
+
+        <button id="pickupBtn" class="control-button pickup-button" type="button" style="display:none">
+          PICK UP
+        </button>
+
+        <button id="shootBtn" class="control-button shoot-button" type="button" style="display:none">
+          FIRE
+        </button>
+      </div>
     </div>
+  </section>
 
-    <div class="mission-status">
-      <span class="status-dot"></span>
-      MISSION STATUS: ACTIVE THREAT
+  <!-- PAUSE SCREEN -->
+  <section id="pauseScreen" class="screen overlay-screen" style="display:none">
+    <div class="overlay-panel">
+      <span class="panel-label">MISSION PAUSED</span>
+      <h2>TAKE A BREATHER</h2>
+      <p>Your survival run is waiting.</p>
+
+      <button id="resumeBtn" class="primary-button" type="button">
+        RESUME
+      </button>
+
+      <button id="restartBtn" class="secondary-button" type="button">
+        RESTART
+      </button>
     </div>
+  </section>
 
-    <button class="primary" id="start">
-      DEPLOY TO BATTLEFIELD
-    </button>
+  <!-- GAME OVER SCREEN -->
+  <section id="gameOverScreen" class="screen overlay-screen" style="display:none">
+    <div class="overlay-panel">
+      <span class="panel-label">MISSION COMPLETE</span>
+      <h2>YOU WERE ELIMINATED</h2>
 
-    <button class="secondary" id="musicToggle">
-      BACKGROUND MUSIC: ON
-    </button>
+      <div class="result-row">
+        <span>SURVIVAL TIME</span>
+        <strong id="finalTime">00:00</strong>
+      </div>
 
-    <div class="small">
-      FOUR HOSTILES · 3D COMBAT ARENA · MOBILE CONTROLS
+      <div class="result-row">
+        <span>BEST TIME</span>
+        <strong id="bestTime">00:00</strong>
+      </div>
+
+      <button id="restartBtn" class="primary-button" type="button">
+        PLAY AGAIN
+      </button>
     </div>
+  </section>
 
-    <div class="credit">
-      DEVELOPED BY <b>PRINCE CRISTOPHER RAFON</b>
-    </div>
+  <!-- NOTIFICATIONS -->
+  <div id="toast" class="toast"></div>
 
-  </div>
-</div>
-
-<!-- GAME OVER -->
-
-<div id="caught">
-  <div class="death-panel">
-
-    <div class="death-kicker">
-      YUDIPARTMENT // OPERATIVE DOWN
-    </div>
-
-    <h1 class="death-title">
-      YUDIPUTA!!!
-    </h1>
-
-    <div class="death-subtitle">
-      KA MANGO SIMO
-    </div>
-
-    <p class="death-message">
-      MISSION FAILED. YOU DID NOT SURVIVE.
-    </p>
-
-    <button class="primary" id="retry">
-      TRY AGAIN
-    </button>
-
-  </div>
-</div>
-
-<!-- ERROR REPORTING -->
-
-<script>
-window.addEventListener("error", function(event) {
-  console.error("YUDIPARTMENT ERROR:", event.error || event.message);
-});
-
-window.addEventListener("unhandledrejection", function(event) {
-  console.error("YUDIPARTMENT MODULE ERROR:", event.reason);
-});
-</script>
-
-<!-- GAME ENGINE -->
-
-<script type="module" src="./js/main.js"></script>
-
+  <script type="module" src="./js/main.js"></script>
 </body>
   </html>
   
