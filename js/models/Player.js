@@ -8,10 +8,8 @@ export default class Player {
     this.x = 0;
     this.z = 8;
 
-    // Camera height above the current floor.
     this.y = 1.7;
     this.groundY = 0;
-
     this.velocityY = 0;
 
     this.velocity = {
@@ -25,6 +23,7 @@ export default class Player {
     this.stamina = 100;
     this.jumpActive = false;
     this.walkTime = 0;
+    this.cameraBob = 0;
   }
 
   jump(sound) {
@@ -55,9 +54,14 @@ export default class Player {
     config,
     getGroundHeight = null
   ) {
-    const moving =
-      Math.abs(joystick.x) +
-      Math.abs(joystick.y) > 0.1;
+    dt = Math.min(Math.max(dt, 0), 0.05);
+
+    const inputLength = Math.hypot(
+      joystick.x,
+      joystick.y
+    );
+
+    const moving = inputLength > 0.08;
 
     const sprinting =
       sprintHeld &&
@@ -96,27 +100,50 @@ export default class Player {
       forwardZ * -joystick.y +
       rightZ * joystick.x;
 
-    const length = Math.hypot(
+    const desiredLength = Math.hypot(
       desiredX,
       desiredZ
     );
 
-    if (length > 1) {
-      desiredX /= length;
-      desiredZ /= length;
+    if (desiredLength > 1) {
+      desiredX /= desiredLength;
+      desiredZ /= desiredLength;
     }
 
-    desiredX *= speed;
-    desiredZ *= speed;
+    // Smooth analog joystick response.
+    const inputPower = Math.min(inputLength, 1);
 
-    // SMOOTH ACCELERATION
-    const acceleration =
-      Math.hypot(desiredX, desiredZ) > 0
-        ? config.acceleration
-        : config.friction;
+    desiredX *= speed * inputPower;
+    desiredZ *= speed * inputPower;
 
-    const blend =
-      1 - Math.exp(-acceleration * dt);
+    // MOVEMENT RESPONSE
+    const currentSpeed = Math.hypot(
+      this.velocity.x,
+      this.velocity.z
+    );
+
+    const targetSpeed = Math.hypot(
+      desiredX,
+      desiredZ
+    );
+
+    let response;
+
+    if (targetSpeed < 0.01) {
+      // Smooth braking when joystick is released.
+      response = 13;
+    } else if (
+      currentSpeed > 0.1 &&
+      desiredX * this.velocity.x +
+      desiredZ * this.velocity.z < 0
+    ) {
+      // Slightly stronger response when changing direction.
+      response = 12;
+    } else {
+      response = sprinting ? 9 : 11;
+    }
+
+    const blend = 1 - Math.exp(-response * dt);
 
     this.velocity.x +=
       (desiredX - this.velocity.x) * blend;
@@ -152,7 +179,7 @@ export default class Player {
       this.velocity.z = 0;
     }
 
-    // DETECT CURRENT FLOOR OR RAMP HEIGHT
+    // FLOOR DETECTION
     let targetGroundY = this.groundY;
 
     if (typeof getGroundHeight === "function") {
@@ -175,7 +202,6 @@ export default class Player {
 
     const playerFeet = this.y - 1.7;
 
-    // LAND ON THE CURRENT FLOOR
     if (
       this.velocityY <= 0 &&
       playerFeet <= targetGroundY
@@ -185,23 +211,35 @@ export default class Player {
       this.jumpActive = false;
     }
 
-    // WALK CAMERA BOB
-    this.walkTime +=
-      dt *
-      (
-        Math.hypot(
-          this.velocity.x,
-          this.velocity.z
-        ) > 0.2
-          ? speed * 0.8
-          : 0
-      );
-
-    return Math.hypot(
+    // NATURAL CAMERA BOB
+    const actualSpeed = Math.hypot(
       this.velocity.x,
       this.velocity.z
-    ) > 0.15
-      ? Math.sin(this.walkTime * 2.2) * 0.045
-      : 0;
+    );
+
+    const movementAmount = THREE.MathUtils.clamp(
+      actualSpeed / Math.max(speed, 0.01),
+      0,
+      1
+    );
+
+    if (movementAmount > 0.04) {
+      this.walkTime +=
+        dt * (sprinting ? 12 : 9);
+    }
+
+    const bobTarget =
+      movementAmount > 0.04
+        ? Math.sin(this.walkTime) *
+          (sprinting ? 0.065 : 0.04) *
+          movementAmount
+        : 0;
+
+    const bobBlend = 1 - Math.exp(-9 * dt);
+
+    this.cameraBob +=
+      (bobTarget - this.cameraBob) * bobBlend;
+
+    return this.cameraBob;
   }
 }
