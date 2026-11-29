@@ -767,12 +767,16 @@ group.add(colorLight);
           this.raycaster.ray.intersectBox(box, point);
 
         if (intersection) {
-          const distance = origin.distanceTo(point);
+  const distance = origin.distanceTo(point);
 
-          if (distance < nearestDistance) {
-            nearestDistance = distance;
-            nearestEnemy = enemy;
-          }
+  if (
+    distance <= weapon.range &&
+    distance < nearestDistance
+  ) {
+    nearestDistance = distance;
+    nearestEnemy = enemy;
+  }
+        }
         }
       }
 
