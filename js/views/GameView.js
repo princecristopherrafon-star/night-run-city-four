@@ -79,7 +79,7 @@ export default class GameView {
     this.renderer.toneMappingExposure = 1.12;
 
     const container =
-      document.getElementById("game-container") || document.body;
+  document.getElementById("game") || document.body;
 
     container.appendChild(this.renderer.domElement);
 
@@ -1332,6 +1332,11 @@ setCamera(player, bob = 0) {
     "YXZ"
   );
 }
+  render() {
+  if (!this.renderer || !this.scene || !this.camera) return;
+
+  this.renderer.render(this.scene, this.camera);
+  }
   
       }
       
