@@ -65,7 +65,7 @@ export default class GameView {
     });
 
     this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 1)
+      Math.min(window.devicePixelRatio || 1, 0.85)
     );
 
     this.renderer.setSize(
