@@ -1238,7 +1238,7 @@ this.createPickups();
   return 0;
 };
 
-    const bob = this.player.update(
+        const bob = this.player.update(
       this.THREE,
       dt,
       this.joystick,
@@ -1247,7 +1247,7 @@ this.createPickups();
       getGroundHeight
     );
 
-    
+    return bob;
   }
   
   updateEnemies(dt, time) {
