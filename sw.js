@@ -1,4 +1,4 @@
-const CACHE = "yudipartment-v12";
+const CACHE = "yudipartment-v13";
 
 const CORE = [
   "./",
