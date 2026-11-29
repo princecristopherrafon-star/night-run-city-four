@@ -1,73 +1,60 @@
-# 🌃 NIGHT RUN
+YUDIPARTMENT
 
-> "Four subjects detected. Something is right behind you."
+Tactical Mobile FPS Arena
 
-A 3D first-person horror survival game built for mobile. 
-Run through a dark, foggy city at night — and don't let them catch you.
-
-**Play it live here:** https://russellpakingan-debug.github.io/night-run/
-
-![Night Run Gameplay](https://princecristopherrafon-star.github.io/night-run-city-four/)
-
-## 🎮 How To Play
-
-You are alone in the city. Four figures are chasing you.
-
-Survive as long as you can. Your best time is saved automatically.
-
-### Controls (Mobile)
-- **Left Joystick** - Move
-- **Drag on Screen** - Look Around
-- **SPRINT Button** - Run Faster (uses Stamina)
-- **JUMP Button** - Jump Over Obstacles
-
-### Controls (PC - Coming Soon)
-- WASD to Move, Mouse to Look
-
-## ✨ Features
-
-- **3D First-Person Gameplay** - Built with Three.js
-- **4 Unique Enemies** - Each with their own portrait and sound, they get faster the closer they get
-- **Distance-Based Audio** - Enemy sounds get louder as they get closer
-- **Dynamic Horror Atmosphere** - Fog, neon lights, city skyline, and a low drone that intensifies with danger
-- **Stamina System** - Sprint wisely, or you'll get tired
-- **Obstacle System** - Jump over barriers to escape
-- **Save System** - Your best survival time is saved on your device
-- **Mobile Optimized** - Touch joystick, touch look, and performance-tuned for phones
-
-## 🛠️ Tech Stack
-
-- **Three.js** - 3D Rendering
-- **Vanilla JavaScript (ES Modules)** - No frameworks
-- **MVC Architecture**
-    - `models/` - Player, Enemy, Score, SaveDAO
-    - `views/` - GameView (City, Lights, Camera)
-    - `controllers/` - GameController (Game Loop, Audio, Input)
-- **HTML / CSS** - HUD & Mobile UI
-- **GitHub Pages** - Deployment
-
-## 📁 Project Structure
-
-
-## 🚧 More Updates Coming Soon!
-
-This game is still in active development. More updates are on the way:
-
-- [ ] New Map / Levels
-- [ ] More Enemies
-- [ ] PC Keyboard + Mouse Controls
-- [ ] Power-ups & Hiding Mechanics
-- [ ] Difficulty Modes (Easy / Normal / Nightmare)
-- [ ] Leaderboard
-- [ ] Improved Graphics & Effects
-
-Stay tuned — the night is just getting started.
-
-## 👨‍💻 Developer
-
-**Russell Pakingan**
-2nd Year College Student
-Built from scratch as a passion project.
+YUDIPARTMENT is a browser-based first-person shooter built with JavaScript and Three.js. Fight through an industrial concrete battlefield, navigate elevated platforms, use cover strategically, and survive enemy encounters.
 
 ---
-Made with ☕ and a little bit of fear in Barotac Nuevo, Philippines.
+
+🎮 Game Features
+
+- First-Person Gameplay — Explore the arena from a first-person perspective.
+- Mobile Controls — Designed with touch-based movement and camera controls.
+- Enemy Encounters — Face four enemies across the battlefield.
+- Industrial Arena — Explore a concrete-and-steel combat environment.
+- Elevated Combat Routes — Navigate ramps, platforms, bridges, and upper floors.
+- Enterable Buildings — Use structures for cover and tactical positioning.
+- Weapon System — Aim and shoot enemies while using the environment strategically.
+- Loot and Pickups — Discover items throughout the battlefield.
+- Atmospheric Lighting — Experience a detailed environment with realistic industrial tones.
+
+🏙️ The Battlefield
+
+The arena features:
+
+- Three main combat lanes.
+- Symmetrical left and right structures.
+- Elevated command and overwatch platforms.
+- Connected bridges and ramps.
+- Industrial barricades and reinforced cover.
+- Amber tactical accents and concrete architecture.
+
+🛠️ Built With
+
+- JavaScript
+- Three.js
+- HTML5
+- CSS3
+- WebGL
+
+🚀 Run the Game
+
+1. Clone or download this repository.
+2. Open the project folder.
+3. Run the game using a local development server.
+4. Open the local URL in a modern browser.
+
+A local server is recommended because the game loads JavaScript modules and external assets.
+
+📱 Platform
+
+YUDIPARTMENT is designed with mobile gameplay in mind and can run in modern browsers that support WebGL and ES modules.
+
+🎯 Project Goal
+
+To build an immersive, mobile-friendly FPS arena with responsive controls, coherent level design, tactical movement, and engaging enemy encounters.
+
+---
+
+YUDIPARTMENT
+Enter the battlefield. Stay alert. Survive.
