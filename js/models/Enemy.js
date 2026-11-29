@@ -686,5 +686,5 @@ export default class Enemy {
 
     this._nearbyBounds.length = 0;
   }
-  }
-    
+      }
+      
