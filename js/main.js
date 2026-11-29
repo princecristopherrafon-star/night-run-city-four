@@ -2,13 +2,26 @@
 async function startGame() {
   const startButton = document.getElementById("start");
 
-  try {
-    console.log("Loading NIGHT RUN CITY FOUR...");
+  let animationFrameId = null;
+  let clock = null;
+  let view = null;
+  let controller = null;
+  let isShuttingDown = false;
 
+  try {
+    console.log("Loading CS FIRE...");
+
+    if (startButton) {
+      startButton.disabled = true;
+      startButton.textContent = "LOADING...";
+    }
+
+    // Load Three.js.
     const THREE = await import(
       "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
     );
 
+    // Load game modules.
     const [
       { default: Player },
       { default: Score },
@@ -23,15 +36,19 @@ async function startGame() {
       import("./controllers/GameController.js")
     ]);
 
+    // Create game systems.
     const player = new Player();
     const score = new Score();
     const saveDAO = new SaveDAO();
 
+    // Restore saved best time.
     score.best = saveDAO.getBest();
 
-    const view = new GameView(THREE);
+    // Create the 3D view.
+    view = new GameView(THREE);
 
-    const controller = new GameController(
+    // Create the main game controller.
+    controller = new GameController(
       THREE,
       view,
       player,
@@ -39,43 +56,63 @@ async function startGame() {
       saveDAO
     );
 
-    const clock = new THREE.Clock();
+    // Create the game clock.
+    clock = new THREE.Clock();
 
     controller.setClock(clock);
 
     // Initialize the 3D world.
     view.init();
 
-    // Tell the controller that the world is ready.
+    // Tell the controller that initialization is complete.
     controller.setReady(true);
 
-    // Bind keyboard, mobile and menu controls.
+    // Register all game controls and lobby audio.
     controller.bind();
 
-    // Register service worker.
+    // Register the service worker.
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("./sw.js")
+        .then(registration => {
+          console.log(
+            "CS FIRE Service Worker registered:",
+            registration.scope
+          );
+        })
         .catch(error => {
-          console.warn("Service Worker registration failed:", error);
+          console.warn(
+            "CS FIRE Service Worker registration failed:",
+            error
+          );
         });
     }
 
-    // Fixed-step simulation.
+    // Fixed-step game simulation.
     const FIXED_STEP = 1 / 60;
     const MAX_FRAME_TIME = 0.1;
-    const MAX_STEPS = 5;
+    const MAX_STEPS_PER_FRAME = 5;
 
     let accumulator = 0;
     let simulationTime = 0;
 
-    let animationFrameId = null;
-
+    // Main animation loop.
     function animate() {
+      if (isShuttingDown) return;
+
       animationFrameId = requestAnimationFrame(animate);
 
+      // Avoid unnecessary rendering while the tab is hidden.
+      if (document.hidden) {
+        accumulator = 0;
+
+        clock.getDelta();
+
+        return;
+      }
+
       const frameTime = Math.min(
-        clock.getDelta(),
+        Math.max(clock.getDelta(), 0),
         MAX_FRAME_TIME
       );
 
@@ -87,16 +124,17 @@ async function startGame() {
         ) {
           accumulator += frameTime;
 
+          // Prevent simulation backlog.
           accumulator = Math.min(
             accumulator,
-            FIXED_STEP * MAX_STEPS
+            FIXED_STEP * MAX_STEPS_PER_FRAME
           );
 
           let steps = 0;
 
           while (
             accumulator >= FIXED_STEP &&
-            steps < MAX_STEPS
+            steps < MAX_STEPS_PER_FRAME
           ) {
             simulationTime += FIXED_STEP;
 
@@ -112,40 +150,62 @@ async function startGame() {
           accumulator = 0;
         }
 
-        // Rendering continues even while paused or in the menu.
+        // Render the scene even when the game is in the lobby
+        // or paused.
         view.render();
 
       } catch (error) {
-        console.error("GAME LOOP ERROR:", error);
+        console.error(
+          "CS FIRE GAME LOOP ERROR:",
+          error
+        );
 
         accumulator = 0;
       }
     }
 
+    // Start the animation loop.
     animate();
 
-    // Prevent duplicate animation loops if initialization is repeated.
-    window.addEventListener("beforeunload", () => {
+    // Cleanup when leaving the page.
+    function shutdown() {
+      if (isShuttingDown) return;
+
+      isShuttingDown = true;
+
       if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
       }
 
-      clock.stop();
-    }, { once: true });
+      if (clock) {
+        clock.stop();
+      }
+    }
 
-    console.log("NIGHT RUN CITY FOUR READY!");
+    window.addEventListener(
+      "beforeunload",
+      shutdown,
+      { once: true }
+    );
+
+    console.log("CS FIRE READY!");
+
+    if (startButton) {
+      startButton.disabled = false;
+      startButton.textContent = "START GAME";
+    }
 
   } catch (error) {
-    console.error("GAME STARTUP FAILED:", error);
+    console.error(
+      "CS FIRE STARTUP FAILED:",
+      error
+    );
 
     const message =
       error?.stack ||
       error?.message ||
       String(error);
-
-    alert(
-      "GAME STARTUP ERROR:\n\n" + message
-    );
 
     if (startButton) {
       startButton.disabled = false;
@@ -155,8 +215,12 @@ async function startGame() {
         window.location.reload();
       };
     }
+
+    alert(
+      "CS FIRE STARTUP ERROR:\n\n" + message
+    );
   }
 }
 
+// Start CS FIRE.
 startGame();
-        
