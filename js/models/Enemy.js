@@ -1,5 +1,6 @@
 
-const rand = (min, max) => min + Math.random() * (max - min);
+const rand = (min, max) =>
+  min + Math.random() * (max - min);
 
 const SPAWN_POINTS = [
   { x: -48, z: -48 },
@@ -9,16 +10,27 @@ const SPAWN_POINTS = [
 ];
 
 const AVOID_ANGLES = [
-  0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2
+  0,
+  -0.5,
+  0.5,
+  -1,
+  1,
+  -1.5,
+  1.5,
+  -2,
+  2
 ];
 
-// Static arena geometry does not move, so cache its collision bounds.
+// Static arena geometry collision cache.
 const boundsCache = new WeakMap();
 
 function getBounds(object, isBuilding = false) {
-  if (!object || object.visible === false) return null;
+  if (!object || object.visible === false) {
+    return null;
+  }
 
   const cached = boundsCache.get(object);
+
   if (cached) return cached;
 
   let width;
@@ -61,14 +73,22 @@ function getBounds(object, isBuilding = false) {
   };
 
   boundsCache.set(object, bounds);
+
   return bounds;
 }
 
 export default class Enemy {
-  constructor(THREE, scene, textureLoader, seed, portraitPaths) {
+  constructor(
+    THREE,
+    scene,
+    textureLoader,
+    seed,
+    portraitPaths
+  ) {
     this.THREE = THREE;
     this.scene = scene;
     this.seed = seed;
+
     this.textureLoader = textureLoader;
     this.portraitPaths = portraitPaths || [];
 
@@ -92,31 +112,48 @@ export default class Enemy {
       phase: 0
     };
 
+    this.texture = null;
+    this.picture = null;
+
     this.createPicture();
+
     this.reset(seed);
 
     this.scene.add(this.group);
   }
 
+  // ==========================================
+  // ENEMY PORTRAIT
+  // ==========================================
+
   createPicture() {
     const THREE = this.THREE;
 
     if (!this.portraitPaths.length) {
-      console.error("No enemy portrait paths supplied.");
+      console.error(
+        "CS FIRE: No enemy portrait paths supplied."
+      );
+
       return;
     }
 
     const path = this.portraitPaths[
-      Math.abs(this.seed) % this.portraitPaths.length
+      Math.abs(this.seed) %
+      this.portraitPaths.length
     ];
 
     if (!path) {
-      console.error("Missing enemy portrait path:", this.seed);
+      console.error(
+        "CS FIRE: Missing enemy portrait path:",
+        this.seed
+      );
+
       return;
     }
 
     const texture = this.textureLoader.load(
       path,
+
       loadedTexture => {
         if (this.disposed) {
           loadedTexture.dispose();
@@ -125,20 +162,37 @@ export default class Enemy {
 
         const image = loadedTexture.image;
 
-        if (image?.width && image?.height && this.picture) {
-          const aspect = image.width / image.height;
+        if (
+          image?.width &&
+          image?.height &&
+          this.picture
+        ) {
+          const aspect =
+            image.width / image.height;
+
           const height = 3.2;
+
           const width = Math.max(
             1.2,
             Math.min(3.2, height * aspect)
           );
 
-          this.picture.scale.set(width, height, 1);
+          this.picture.scale.set(
+            width,
+            height,
+            1
+          );
         }
       },
+
       undefined,
+
       error => {
-        console.error("Enemy image failed to load:", path, error);
+        console.error(
+          "CS FIRE: Enemy image failed to load:",
+          path,
+          error
+        );
       }
     );
 
@@ -155,13 +209,25 @@ export default class Enemy {
     });
 
     this.picture = new THREE.Sprite(material);
+
     this.picture.center.set(0.5, 0);
-    this.picture.scale.set(2.4, 3.2, 1);
+
+    this.picture.scale.set(
+      2.4,
+      3.2,
+      1
+    );
+
     this.picture.position.set(0, 0, 0);
+
     this.picture.renderOrder = 2;
 
     this.group.add(this.picture);
   }
+
+  // ==========================================
+  // RESET ENEMY
+  // ==========================================
 
   reset(index = 0) {
     this.health = 100;
@@ -169,6 +235,7 @@ export default class Enemy {
     this.deadUntil = 0;
 
     this.group.visible = true;
+
     this.group.position.set(0, 0, 0);
     this.group.rotation.set(0, 0, 0);
 
@@ -184,32 +251,51 @@ export default class Enemy {
     const data = this.group.userData;
 
     data.mode = "roam";
+
     data.roamCenterX = x;
     data.roamCenterZ = z;
+
     data.targetX = x + rand(-6, 6);
     data.targetZ = z + rand(-6, 6);
+
     data.nextDecision = 0;
     data.pauseUntil = 0;
+
     data.lastKnownX = x;
     data.lastKnownZ = z;
+
     data.phase = rand(0, Math.PI * 2);
     data.speed = rand(0.85, 1.15);
-    data.searchDirection = index % 2 === 0 ? 1 : -1;
+
+    data.searchDirection =
+      index % 2 === 0 ? 1 : -1;
+
     data.hitFlash = 0;
     data.hitShake = 0;
     data.hitShakeTime = 0;
 
     if (this.picture) {
       this.picture.position.set(0, 0, 0);
-      this.picture.material.color.setHex(0xffffff);
+
+      this.picture.material.color.setHex(
+        0xffffff
+      );
     }
   }
+
+  // ==========================================
+  // ROAM TARGET
+  // ==========================================
 
   chooseRoamTarget(time) {
     const data = this.group.userData;
 
-    data.targetX = data.roamCenterX + rand(-13, 13);
-    data.targetZ = data.roamCenterZ + rand(-13, 13);
+    data.targetX =
+      data.roamCenterX + rand(-13, 13);
+
+    data.targetZ =
+      data.roamCenterZ + rand(-13, 13);
+
     data.nextDecision = time + rand(3, 7);
 
     if (Math.random() < 0.3) {
@@ -217,13 +303,26 @@ export default class Enemy {
     }
   }
 
-  getSafeDirection(directionX, directionZ, obstacles) {
+  // ==========================================
+  // OBSTACLE AVOIDANCE
+  // ==========================================
+
+  getSafeDirection(
+    directionX,
+    directionZ,
+    obstacles
+  ) {
     if (!obstacles.length) {
-      return { x: directionX, z: directionZ };
+      return {
+        x: directionX,
+        z: directionZ
+      };
     }
 
     const position = this.group.position;
+
     let bestScore = -Infinity;
+
     let bestX = directionX;
     let bestZ = directionZ;
 
@@ -231,27 +330,40 @@ export default class Enemy {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
 
-      const candidateX = directionX * cos - directionZ * sin;
-      const candidateZ = directionX * sin + directionZ * cos;
+      const candidateX =
+        directionX * cos -
+        directionZ * sin;
+
+      const candidateZ =
+        directionX * sin +
+        directionZ * cos;
 
       let score =
         candidateX * directionX +
         candidateZ * directionZ;
 
-      // Check a few short distances ahead.
       for (const distance of [1, 2.5, 4]) {
-        const checkX = position.x + candidateX * distance;
-        const checkZ = position.z + candidateZ * distance;
+        const checkX =
+          position.x + candidateX * distance;
+
+        const checkZ =
+          position.z + candidateZ * distance;
 
         for (const obstacle of obstacles) {
           const closestX = Math.max(
             obstacle.x - obstacle.halfW,
-            Math.min(checkX, obstacle.x + obstacle.halfW)
+            Math.min(
+              checkX,
+              obstacle.x + obstacle.halfW
+            )
           );
 
           const closestZ = Math.max(
             obstacle.z - obstacle.halfD,
-            Math.min(checkZ, obstacle.z + obstacle.halfD)
+            Math.min(
+              checkZ,
+              obstacle.z + obstacle.halfD
+            )
           );
 
           const dx = checkX - closestX;
@@ -270,8 +382,15 @@ export default class Enemy {
       }
     }
 
-    return { x: bestX, z: bestZ };
+    return {
+      x: bestX,
+      z: bestZ
+    };
   }
+
+  // ==========================================
+  // ENEMY UPDATE
+  // ==========================================
 
   update(
     player,
@@ -282,11 +401,17 @@ export default class Enemy {
     obstacles = [],
     buildings = []
   ) {
-    if (!this.active || !this.group.visible) {
+    if (
+      !this.active ||
+      !this.group.visible
+    ) {
       return Infinity;
     }
 
-    dt = Math.min(Math.max(dt, 0), 0.05);
+    dt = Math.min(
+      Math.max(Number(dt) || 0, 0),
+      0.05
+    );
 
     const enemy = this.group;
     const data = enemy.userData;
@@ -294,7 +419,10 @@ export default class Enemy {
 
     const dx = player.x - position.x;
     const dz = player.z - position.z;
-    const distanceSquared = dx * dx + dz * dz;
+
+    const distanceSquared =
+      dx * dx + dz * dz;
+
     const distance = Math.sqrt(distanceSquared);
 
     this._distance = distance;
@@ -303,21 +431,37 @@ export default class Enemy {
     let targetZ;
     let speed;
 
-    // Chase the player when close enough.
+    // ==========================================
+    // CHASE PLAYER
+    // ==========================================
+
     if (distanceSquared < 38 * 38) {
       data.mode = "chase";
 
       data.lastKnownX = player.x;
       data.lastKnownZ = player.z;
 
-      const prediction = Math.min(0.45, distance / 20);
+      const prediction = Math.min(
+        0.45,
+        distance / 20
+      );
 
-      targetX = player.x + (player.velocity?.x || 0) * prediction;
-      targetZ = player.z + (player.velocity?.z || 0) * prediction;
+      targetX =
+        player.x +
+        (player.velocity?.x || 0) * prediction;
 
-      speed = enemySpeed * data.speed;
+      targetZ =
+        player.z +
+        (player.velocity?.z || 0) * prediction;
+
+      speed =
+        (Number(enemySpeed) || 3) * data.speed;
+
     } else {
-      // Roam around the original spawn area.
+      // ==========================================
+      // ROAM AROUND SPAWN AREA
+      // ==========================================
+
       data.mode = "roam";
 
       if (time >= data.nextDecision) {
@@ -326,50 +470,88 @@ export default class Enemy {
 
       targetX = data.targetX;
       targetZ = data.targetZ;
-      speed = time < data.pauseUntil ? 0 : 1.5 * data.speed;
+
+      speed =
+        time < data.pauseUntil
+          ? 0
+          : 1.5 * data.speed;
 
       const roamDX = targetX - position.x;
       const roamDZ = targetZ - position.z;
 
-      if (roamDX * roamDX + roamDZ * roamDZ < 1.44) {
+      if (
+        roamDX * roamDX +
+        roamDZ * roamDZ < 1.44
+      ) {
         this.chooseRoamTarget(time);
+
         targetX = data.targetX;
         targetZ = data.targetZ;
       }
     }
 
+    // ==========================================
+    // MOVEMENT AND COLLISION AVOIDANCE
+    // ==========================================
+
     const moveX = targetX - position.x;
     const moveZ = targetZ - position.z;
-    const targetDistance = Math.hypot(moveX, moveZ);
 
-    if (targetDistance > 0.05 && speed > 0) {
-      let directionX = moveX / targetDistance;
-      let directionZ = moveZ / targetDistance;
+    const targetDistance = Math.hypot(
+      moveX,
+      moveZ
+    );
 
-      // Reuse this enemy's nearby-bounds array.
+    if (
+      targetDistance > 0.05 &&
+      speed > 0
+    ) {
+      let directionX =
+        moveX / targetDistance;
+
+      let directionZ =
+        moveZ / targetDistance;
+
       const nearby = this._nearbyBounds;
+
       nearby.length = 0;
 
+      // Nearby obstacles.
       for (const object of obstacles) {
-        const bounds = getBounds(object, false);
+        const bounds = getBounds(
+          object,
+          false
+        );
+
         if (!bounds) continue;
 
         const ox = bounds.x - position.x;
         const oz = bounds.z - position.z;
 
-        if (ox * ox + oz * oz < 12 * 12) {
+        if (
+          ox * ox + oz * oz <
+          12 * 12
+        ) {
           nearby.push(bounds);
         }
       }
 
+      // Nearby buildings.
       for (const object of buildings) {
-        const bounds = getBounds(object, true);
+        const bounds = getBounds(
+          object,
+          true
+        );
+
         if (!bounds) continue;
 
         const ox = bounds.x - position.x;
         const oz = bounds.z - position.z;
 
-        if (ox * ox + oz * oz < 12 * 12) {
+        if (
+          ox * ox + oz * oz <
+          12 * 12
+        ) {
           nearby.push(bounds);
         }
       }
@@ -383,36 +565,71 @@ export default class Enemy {
       directionX = safe.x;
       directionZ = safe.z;
 
-      const step = Math.min(speed * dt, targetDistance);
+      const step = Math.min(
+        speed * dt,
+        targetDistance
+      );
 
       position.x += directionX * step;
       position.z += directionZ * step;
     }
 
-    // Keep enemies within arena boundaries.
-    position.x = this.THREE.MathUtils.clamp(position.x, -72, 72);
-    position.z = this.THREE.MathUtils.clamp(position.z, -72, 72);
+    // ==========================================
+    // ARENA BOUNDARIES
+    // ==========================================
+
+    position.x = this.THREE.MathUtils.clamp(
+      position.x,
+      -72,
+      72
+    );
+
+    position.z = this.THREE.MathUtils.clamp(
+      position.z,
+      -72,
+      72
+    );
+
     position.y = 0;
 
-    // Hit shake.
-    if (data.hitShakeTime > 0) {
-      data.hitShakeTime = Math.max(0, data.hitShakeTime - dt);
+    // ==========================================
+    // HIT SHAKE
+    // ==========================================
 
-      const strength = data.hitShake * (data.hitShakeTime / 0.18);
+    if (data.hitShakeTime > 0) {
+      data.hitShakeTime = Math.max(
+        0,
+        data.hitShakeTime - dt
+      );
+
+      const strength =
+        data.hitShake *
+        (data.hitShakeTime / 0.18);
 
       if (this.picture) {
-        this.picture.position.x = Math.sin(time * 65) * strength;
+        this.picture.position.x =
+          Math.sin(time * 65) * strength;
       }
+
     } else if (this.picture) {
       this.picture.position.x = 0;
     }
 
-    // Damage flash.
+    // ==========================================
+    // DAMAGE FLASH
+    // ==========================================
+
     if (data.hitFlash > 0) {
-      data.hitFlash = Math.max(0, data.hitFlash - dt);
+      data.hitFlash = Math.max(
+        0,
+        data.hitFlash - dt
+      );
 
       if (this.picture) {
-        const flash = Math.min(1, data.hitFlash * 2);
+        const flash = Math.min(
+          1,
+          data.hitFlash * 2
+        );
 
         this.picture.material.color.setRGB(
           1,
@@ -420,20 +637,36 @@ export default class Enemy {
           1 - flash
         );
       }
+
     } else if (this.picture) {
-      this.picture.material.color.setHex(0xffffff);
+      this.picture.material.color.setHex(
+        0xffffff
+      );
     }
 
     return distance;
   }
 
+  // ==========================================
+  // HIT REACTION
+  // ==========================================
+
   hitReaction(power = 1) {
     const data = this.group.userData;
 
     data.hitFlash = 0.35;
-    data.hitShake = Math.min(0.16, 0.08 * power);
+
+    data.hitShake = Math.min(
+      0.16,
+      0.08 * power
+    );
+
     data.hitShakeTime = 0.18;
   }
+
+  // ==========================================
+  // DISPOSE
+  // ==========================================
 
   dispose() {
     if (this.disposed) return;
@@ -450,6 +683,7 @@ export default class Enemy {
     }
 
     this.scene.remove(this.group);
+
     this._nearbyBounds.length = 0;
   }
   }
