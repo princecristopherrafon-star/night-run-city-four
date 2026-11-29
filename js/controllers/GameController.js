@@ -1573,4 +1573,5 @@ update(dt, time) {
       "STAMINA " + Math.round(this.player.stamina) + "%";
   }
 }
+}
   
