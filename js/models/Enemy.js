@@ -2,12 +2,8 @@
 const rand = (min, max) => min + Math.random() * (max - min);
 
 const SPAWN_POINTS = [
-  { x: -48, z: -48 },
-  { x: 48, z: -48 },
-  { x: -48, z: 48 },
-  { x: 48, z: 48 }
+  { x: 0, z: -48 }
 ];
-
 const AVOID_ANGLES = [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2];
 
 const MODEL_FILES = [
