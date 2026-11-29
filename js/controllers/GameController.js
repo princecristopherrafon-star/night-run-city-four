@@ -108,21 +108,31 @@ showStartError(error) {
     });
   }
 
-  playAudio() {
-    this.makeAudio();
+playAudio() {
+  this.makeAudio();
 
-    if (this.musicOn && this.bgMusic) {
-      this.bgMusic.play().catch(() => {});
-    }
-
-    if (
-      this.audioContext &&
-      this.audioContext.state === "suspended"
-    ) {
-      this.audioContext.resume();
-    }
+  // Background music is allowed only in the lobby.
+  if (
+    this.musicOn &&
+    !this.playing &&
+    !this.paused &&
+    !this.gameOver &&
+    this.bgMusic
+  ) {
+    this.bgMusic.play().catch(() => {});
+  } else if (this.bgMusic) {
+    this.bgMusic.pause();
   }
 
+  // Keep audio effects available during gameplay.
+  if (
+    this.audioContext &&
+    this.audioContext.state === "suspended"
+  ) {
+    this.audioContext.resume();
+  }
+}
+  
   pauseAudio() {
     if (this.bgMusic) {
       this.bgMusic.pause();
