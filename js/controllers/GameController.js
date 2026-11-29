@@ -744,12 +744,74 @@ group.add(colorLight);
         direction.normalize();
       }
 
-      this.raycaster.set(origin, direction);
-      this.raycaster.far = weapon.range;
+this.raycaster.set(origin, direction);
+this.raycaster.far = weapon.range;
 
-      let nearestEnemy = null;
-      let nearestDistance = Infinity;
+// Find the first solid object blocking this shot.
+let blockerDistance = Infinity;
 
+const checkBlocker = (box) => {
+  const point = new this.THREE.Vector3();
+
+  if (this.raycaster.ray.intersectBox(box, point)) {
+    const distance = origin.distanceTo(point);
+
+    if (distance < blockerDistance) {
+      blockerDistance = distance;
+    }
+  }
+};
+
+// Arena obstacles.
+for (const obstacle of this.view.obstacles || []) {
+  if (!obstacle || !obstacle.geometry) continue;
+
+  const params = obstacle.geometry.parameters;
+  if (!params) continue;
+
+  const center = obstacle.position;
+
+  const box = new this.THREE.Box3().setFromCenterAndSize(
+    new this.THREE.Vector3(
+      center.x,
+      center.y,
+      center.z
+    ),
+    new this.THREE.Vector3(
+      params.width * (obstacle.scale?.x || 1),
+      params.height * (obstacle.scale?.y || 1),
+      params.depth * (obstacle.scale?.z || 1)
+    )
+  );
+
+  checkBlocker(box);
+}
+
+// Building walls.
+for (const building of this.view.buildings || []) {
+  const data = building.userData;
+
+  if (!data || !data.solid) continue;
+
+  const box = new this.THREE.Box3().setFromCenterAndSize(
+    new this.THREE.Vector3(
+      building.position.x,
+      building.position.y,
+      building.position.z
+    ),
+    new this.THREE.Vector3(
+      data.width,
+      data.height,
+      data.depth
+    )
+  );
+
+  checkBlocker(box);
+}
+
+let nearestEnemy = null;
+let nearestDistance = Infinity;
+      
       for (const enemy of this.view.enemies) {
         if (
           enemy.active === false ||
@@ -770,9 +832,10 @@ group.add(colorLight);
   const distance = origin.distanceTo(point);
 
   if (
-    distance <= weapon.range &&
-    distance < nearestDistance
-  ) {
+  distance <= weapon.range &&
+  distance < blockerDistance &&
+  distance < nearestDistance
+) {
     nearestDistance = distance;
     nearestEnemy = enemy;
   }
