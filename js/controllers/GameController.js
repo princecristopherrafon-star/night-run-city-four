@@ -67,21 +67,24 @@ export default class GameController {
       element.style.opacity = 0;
     }, 2600);
   }
+showStartError(error) {
+  const message =
+    error?.message || String(error) || "Unknown problem";
 
-  showStartError(error) {
-    console.error("NIGHT RUN START ERROR:", error);
+  console.error("YUDIPARTMENT START ERROR:", error);
 
-    const menu = this.$("menu");
-    const hud = this.$("hud");
+  const menu = this.$("menu");
+  const hud = this.$("hud");
 
-    if (menu) menu.style.display = "flex";
-    if (hud) hud.style.display = "none";
+  if (menu) menu.style.display = "flex";
+  if (hud) hud.style.display = "none";
 
-    this.toast(
-      "START ERROR: " + (error.message || "Unknown problem")
-    );
-  }
+  this.playing = false;
 
+  alert("YUDIPARTMENT START ERROR:\n\n" + message);
+
+  this.toast("START ERROR: " + message);
+}
   makeAudio() {
     if (this.bgMusic) return;
 
