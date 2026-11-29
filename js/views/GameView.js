@@ -1313,23 +1313,26 @@ makeRamp(0, -31, -39, 6.325, 7);
     this.createObstacles();
   }
   
-  setCamera(x, y, z) {
-    if (!this.camera) return;
+  
+setCamera(player, bob = 0) {
+  if (!this.camera || !player) return;
 
-    this.camera.position.set(x, y, z);
-    this.camera.lookAt(0, 2, 0);
-  }
+  this.camera.position.set(
+    player.x,
+    player.y + bob,
+    player.z
+  );
 
-  render() {
-    if (!this.renderer || !this.scene || !this.camera) {
-      return;
-    }
+  this.camera.rotation.order = "YXZ";
 
-    this.renderer.render(
-      this.scene,
-      this.camera
-    );
-  }
+  this.camera.rotation.set(
+    player.pitch || 0,
+    player.yaw || 0,
+    0,
+    "YXZ"
+  );
+}
+  
       }
       
   
