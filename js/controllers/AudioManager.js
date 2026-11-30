@@ -239,27 +239,7 @@ attach(controller) {
   }
 
   setMusicEnabled(enabled) {
-    this.musicOn = Boolean(enabled);
-
-    if (this.controller) {
-      this.controller.musicOn = this.musicOn;
-    }
-
-    if (!this.musicOn) {
-      this.pauseLobbyMusic();
-      return;
-    }
-
-    const controller = this.controller;
-
-    if (
-      controller &&
-      !controller.playing &&
-      !controller.paused &&
-      !controller.gameOver
-    ) {
-      this.playLobbyMusic();
-    }
+  this.musicOn = Boolean(enabled);
   }
 
   setEnabled(enabled) {
