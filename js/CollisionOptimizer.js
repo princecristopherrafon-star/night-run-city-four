@@ -1,8 +1,395 @@
 
 import Enemy from "./models/Enemy.js";
+import GameView from "./views/GameView.js";
 
 const CELL_SIZE = 8;
 const MAX_QUERY_ID = 1000000000;
+
+// ======================================================
+// HEIGHT-AWARE MAP COLLISION BUILDER
+// Installed before GameView.init() loads the map.
+// ======================================================
+
+function installHeightAwareMapCollisionBuilder() {
+  if (GameView.prototype.__csFireHeightAwareBuilder) {
+    return;
+  }
+
+  GameView.prototype.buildMapCollisionRecords = function (root) {
+    const cellSize = 0.35;
+    const wallHeight = 2.35;
+    const verticalPrecision = 20;
+    const cells = new Map();
+
+    const addCellInterval = (x, z, bottom, top) => {
+      const cellX = Math.floor(x / cellSize);
+      const cellZ = Math.floor(z / cellSize);
+      const key = `${cellX},${cellZ}`;
+
+      let cell = cells.get(key);
+
+      if (!cell) {
+        cell = {
+          x: cellX,
+          z: cellZ,
+          intervals: []
+        };
+
+        cells.set(key, cell);
+      }
+
+      cell.intervals.push({ bottom, top });
+    };
+
+    const sampleEdge = (a, b, bottom, top) => {
+      const dx = b[0] - a[0];
+      const dz = b[2] - a[2];
+      const length = Math.hypot(dx, dz);
+
+      if (length < 0.08 || length > 24) return;
+
+      const steps = Math.max(
+        1,
+        Math.ceil(length / (cellSize * 0.45))
+      );
+
+      for (let step = 0; step <= steps; step++) {
+        const t = step / steps;
+
+        addCellInterval(
+          a[0] + dx * t,
+          a[2] + dz * t,
+          bottom,
+          top
+        );
+      }
+    };
+
+    root.updateMatrixWorld(true);
+
+    root.traverse(mesh => {
+      if (
+        !mesh.isMesh ||
+        !mesh.geometry ||
+        !mesh.geometry.attributes.position
+      ) {
+        return;
+      }
+
+      const geometry = mesh.geometry;
+      const position = geometry.attributes.position;
+      const index = geometry.index;
+      const indices = index ? index.array : null;
+      const triangleCount = index
+        ? Math.floor(index.count / 3)
+        : Math.floor(position.count / 3);
+
+      const values = position.array;
+      const stride = position.itemSize || 3;
+      const matrix = mesh.matrixWorld.elements;
+
+      // Reuse vertex buffers instead of allocating arrays
+      // for every triangle vertex.
+      const a = [0, 0, 0];
+      const b = [0, 0, 0];
+      const c = [0, 0, 0];
+
+      const readVertex = (vertexIndex, target) => {
+        const offset = vertexIndex * stride;
+
+        const x = values[offset];
+        const y = values[offset + 1];
+        const z = values[offset + 2];
+
+        target[0] =
+          matrix[0] * x +
+          matrix[4] * y +
+          matrix[8] * z +
+          matrix[12];
+
+        target[1] =
+          matrix[1] * x +
+          matrix[5] * y +
+          matrix[9] * z +
+          matrix[13];
+
+        target[2] =
+          matrix[2] * x +
+          matrix[6] * y +
+          matrix[10] * z +
+          matrix[14];
+      };
+
+      for (
+        let triangle = 0;
+        triangle < triangleCount;
+        triangle++
+      ) {
+        const offset = triangle * 3;
+
+        readVertex(
+          indices ? indices[offset] : offset,
+          a
+        );
+
+        readVertex(
+          indices ? indices[offset + 1] : offset + 1,
+          b
+        );
+
+        readVertex(
+          indices ? indices[offset + 2] : offset + 2,
+          c
+        );
+
+        const minY = Math.min(a[1], b[1], c[1]);
+        const maxY = Math.max(a[1], b[1], c[1]);
+
+        if (maxY < 0.08 || minY > wallHeight) {
+          continue;
+        }
+
+        const bottom = Math.max(0, minY);
+        const top = Math.min(wallHeight, maxY);
+
+        if (top - bottom < 0.035) continue;
+
+        const abx = b[0] - a[0];
+        const aby = b[1] - a[1];
+        const abz = b[2] - a[2];
+
+        const acx = c[0] - a[0];
+        const acy = c[1] - a[1];
+        const acz = c[2] - a[2];
+
+        const nx = aby * acz - abz * acy;
+        const ny = abz * acx - abx * acz;
+        const nz = abx * acy - aby * acx;
+
+        const normalLength = Math.hypot(nx, ny, nz);
+
+        if (
+          normalLength < 0.000001 ||
+          Math.abs(ny) / normalLength > 0.38
+        ) {
+          continue;
+        }
+
+        // Keep the triangle's actual vertical interval.
+        sampleEdge(a, b, bottom, top);
+        sampleEdge(b, c, bottom, top);
+        sampleEdge(c, a, bottom, top);
+      }
+    });
+
+    // Merge overlapping vertical intervals per map cell.
+    const bands = new Map();
+
+    for (const cell of cells.values()) {
+      const intervals = cell.intervals;
+
+      intervals.sort(
+        (left, right) => left.bottom - right.bottom
+      );
+
+      const merged = [];
+
+      for (const interval of intervals) {
+        const last = merged[merged.length - 1];
+
+        if (
+          last &&
+          interval.bottom <= last.top + 0.08
+        ) {
+          last.top = Math.max(
+            last.top,
+            interval.top
+          );
+        } else {
+          merged.push({
+            bottom: interval.bottom,
+            top: interval.top
+          });
+        }
+      }
+
+      for (const interval of merged) {
+        const bottomBin = Math.max(
+          0,
+          Math.floor(interval.bottom * verticalPrecision)
+        );
+
+        const topBin = Math.min(
+          Math.ceil(wallHeight * verticalPrecision),
+          Math.ceil(interval.top * verticalPrecision)
+        );
+
+        if (topBin <= bottomBin) continue;
+
+        const key = `${bottomBin}:${topBin}`;
+
+        let band = bands.get(key);
+
+        if (!band) {
+          band = {
+            bottom: bottomBin / verticalPrecision,
+            top: Math.min(
+              wallHeight,
+              topBin / verticalPrecision
+            ),
+            rows: new Map()
+          };
+
+          bands.set(key, band);
+        }
+
+        let row = band.rows.get(cell.z);
+
+        if (!row) {
+          row = new Set();
+          band.rows.set(cell.z, row);
+        }
+
+        row.add(cell.x);
+      }
+    }
+
+    // Merge adjacent cells into rectangles, but only
+    // when their vertical collision intervals match.
+    const completedRecords = [];
+
+    for (const band of bands.values()) {
+      const active = new Map();
+
+      const sortedRows = [...band.rows.keys()].sort(
+        (left, right) => left - right
+      );
+
+      for (const rowZ of sortedRows) {
+        const sortedX = [...band.rows.get(rowZ)].sort(
+          (left, right) => left - right
+        );
+
+        const runs = [];
+
+        for (const cellX of sortedX) {
+          const last = runs[runs.length - 1];
+
+          if (last && cellX <= last.end + 1) {
+            last.end = Math.max(last.end, cellX);
+          } else {
+            runs.push({
+              start: cellX,
+              end: cellX
+            });
+          }
+        }
+
+        const next = new Map();
+
+        for (const run of runs) {
+          const key = `${run.start}:${run.end}`;
+          const previous = active.get(key);
+
+          if (
+            previous &&
+            previous.endZ === rowZ - 1
+          ) {
+            previous.endZ = rowZ;
+            next.set(key, previous);
+          } else {
+            next.set(key, {
+              startX: run.start,
+              endX: run.end,
+              startZ: rowZ,
+              endZ: rowZ
+            });
+          }
+        }
+
+        for (const [key, rectangle] of active) {
+          if (!next.has(key)) {
+            completedRecords.push({
+              rectangle,
+              bottom: band.bottom,
+              top: band.top
+            });
+          }
+        }
+
+        active.clear();
+
+        for (const [key, rectangle] of next) {
+          active.set(key, rectangle);
+        }
+      }
+
+      for (const rectangle of active.values()) {
+        completedRecords.push({
+          rectangle,
+          bottom: band.bottom,
+          top: band.top
+        });
+      }
+    }
+
+    const records = completedRecords.map(item => {
+      const rectangle = item.rectangle;
+
+      const widthCells =
+        rectangle.endX - rectangle.startX + 1;
+
+      const depthCells =
+        rectangle.endZ - rectangle.startZ + 1;
+
+      const width = widthCells * cellSize;
+      const depth = depthCells * cellSize;
+      const height = item.top - item.bottom;
+
+      return {
+        x: (
+          rectangle.startX + widthCells / 2
+        ) * cellSize,
+
+        z: (
+          rectangle.startZ + depthCells / 2
+        ) * cellSize,
+
+        width,
+        depth,
+        bottom: item.bottom,
+        top: item.top,
+        height
+      };
+    });
+
+    console.info(
+      "CS FIRE: Height-aware map collision generated",
+      {
+        sourceCells: cells.size,
+        collisionRegions: records.length,
+        cellSize,
+        verticalPrecision
+      }
+    );
+
+    return records;
+  };
+
+  Object.defineProperty(
+    GameView.prototype,
+    "__csFireHeightAwareBuilder",
+    { value: true }
+  );
+}
+
+// Important: patch the GameView prototype before
+// main.js creates the GameView and calls view.init().
+installHeightAwareMapCollisionBuilder();
+
+// ======================================================
+// SPATIAL COLLISION OPTIMIZER
+// ======================================================
 
 function cellKey(x, z) {
   return `${x},${z}`;
@@ -251,6 +638,10 @@ function patchEnemyUpdates() {
   };
 }
 
+// ======================================================
+// ADAPTIVE RENDER RESOLUTION
+// ======================================================
+
 function installAdaptiveResolution(view) {
   if (
     !view ||
@@ -285,16 +676,12 @@ function installAdaptiveResolution(view) {
 
       let nextScale = renderScale;
 
-      // Reduce GPU pixel workload below 48 FPS.
       if (averageDelta > 1 / 48) {
         nextScale = Math.max(
           minimumScale,
           renderScale - 0.1
         );
-      }
-
-      // Restore quality only after stable performance.
-      else if (averageDelta < 1 / 58) {
+      } else if (averageDelta < 1 / 58) {
         nextScale = Math.min(
           maximumScale,
           renderScale + 0.05
@@ -325,7 +712,9 @@ function installAdaptiveResolution(view) {
           "CS FIRE: Adaptive render quality",
           {
             averageFPS: Number(
-              (1 / Math.max(averageDelta, 0.001)).toFixed(1)
+              (
+                1 / Math.max(averageDelta, 0.001)
+              ).toFixed(1)
             ),
             renderScale,
             pixelRatio: appliedRatio
@@ -350,6 +739,10 @@ function installAdaptiveResolution(view) {
     "CS FIRE: Adaptive render resolution enabled"
   );
 }
+
+// ======================================================
+// MAIN INSTALLER
+// ======================================================
 
 export function installCollisionOptimization(
   controller,
@@ -466,5 +859,5 @@ export function installCollisionOptimization(
   );
 
   return true;
-    }
-          
+        }
+                                
