@@ -1263,7 +1263,9 @@ export default class GameController {
         this.view.getGroundHeight(x, z, y)
     );
 
-    this.resolveCollision();
+        this.resolveCollision();
+
+    this.view.updatePlayerAvatar?.(dt);
 
     this.updateEnemies(dt, time);
 
@@ -1355,9 +1357,16 @@ export default class GameController {
     this.player.reset?.();
     this.score.reset?.();
 
-    this.clearEnemyTracers();
+        this.clearEnemyTracers();
+
+    this.view.disposePlayerAvatar?.();
 
     this.view.resetWorld();
+
+    this.view.createPlayerAvatar?.(
+      this.player,
+      this.view.playerCharacterIndex ?? 0
+    );
 
     this.weapons.pistol = new Weapon("pistol");
 
@@ -1365,7 +1374,7 @@ export default class GameController {
 
     this.createPickups();
 
-    this.view.createFirstPersonWeapon("pistol");
+    
 
     this.updateWeaponHud();
     this.updateHealthHud();
