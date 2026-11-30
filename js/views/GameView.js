@@ -26,9 +26,15 @@ export default class GameView {
     this.boxGeometries = new Map();
     this.baseSceneChildren = new Set();
     this.firstPersonWeapon = null;
-this.playerAvatar = null;
-this.playerCharacterIndex = 0;
-this.resizeHandler = null;
+    this.playerAvatar = null;
+    this.playerCharacterIndex = 0;
+    this.resizeHandler = null;
+    this.animatedObjects = [];
+    this.transientEffects = [];
+    this.worldTime = 0;
+    this.frameDelta = 1 / 60;
+    this.cameraInitialized = false;
+    this.cameraLookTarget = null;
 
     this.portraitPaths = [
       "./assets/63.jpg",
@@ -44,8 +50,7 @@ this.resizeHandler = null;
       acceleration: 22,
       friction: 11,
       enemySpeed: 6.5,
-      enemyMinDistance: 2,
-      fogDistance: 220
+      enemyMinDistance: 2
     };
   }
 
@@ -53,12 +58,8 @@ this.resizeHandler = null;
     const THREE = this.THREE;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x879198);
-    this.scene.fog = new THREE.Fog(
-      0x879198,
-      95,
-      this.config.fogDistance
-    );
+    // Clear, high-visibility futuristic battlefield. Fog is intentionally disabled.
+    this.scene.background = new THREE.Color(0x101b2b);
 
     this.camera = new THREE.PerspectiveCamera(
       75,
@@ -89,7 +90,7 @@ this.resizeHandler = null;
     this.renderer.shadowMap.enabled = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.18;
 
     const container =
       document.getElementById("game") || document.body;
@@ -122,6 +123,7 @@ this.resizeHandler = null;
     this.scene.add(sunlight);
 
     this.baseSceneChildren = new Set(this.scene.children);
+    this.cameraLookTarget = new THREE.Vector3();
 
     this.createCity();
     this.createEnemies();
@@ -145,7 +147,172 @@ this.resizeHandler = null;
     this.renderer.setSize(width, height);
   }
 
-  getGroundHeight(x, z, currentHeight = 0) {
+  render() {
+    if (!this.renderer || !this.scene || !this.camera) return;
+
+    const dt = this.clock
+      ? Math.min(Math.max(this.clock.getDelta(), 0), 0.05)
+      : 1 / 60;
+
+    this.frameDelta = dt;
+    this.updateWorldEffects(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  updateWorldEffects(dt) {
+    this.worldTime += dt;
+
+    for (const item of this.animatedObjects) {
+      if (!item.mesh) continue;
+
+      const pulse = 1 + Math.sin(
+        this.worldTime * item.pulseSpeed + item.phase
+      ) * item.pulseAmount;
+
+      item.mesh.rotation.y += dt * item.rotationSpeed;
+      item.mesh.scale.setScalar(pulse);
+      item.mesh.position.y =
+        item.baseY + Math.sin(
+          this.worldTime * item.floatSpeed + item.phase
+        ) * item.floatAmount;
+    }
+
+    for (const lamp of this.lamps) {
+      if (!lamp || !lamp.userData.baseIntensity) continue;
+
+      lamp.intensity =
+        lamp.userData.baseIntensity *
+        (0.94 + Math.sin(
+          this.worldTime * 1.8 + lamp.userData.phase
+        ) * 0.06);
+    }
+
+    for (let i = this.transientEffects.length - 1; i >= 0; i--) {
+      const effect = this.transientEffects[i];
+      effect.life -= dt;
+
+      const progress = Math.max(
+        0,
+        Math.min(1, 1 - effect.life / effect.duration)
+      );
+
+      if (effect.material) {
+        effect.material.opacity = 1 - progress;
+      }
+
+      if (effect.object && effect.type === "flash") {
+        const scale = 1 + progress * 2.5;
+        effect.object.scale.setScalar(scale);
+      }
+
+      if (effect.life <= 0) {
+        this.scene.remove(effect.object);
+
+        effect.geometry?.dispose();
+        effect.material?.dispose();
+
+        this.transientEffects.splice(i, 1);
+      }
+    }
+  }
+
+  addTransientEffect(object, geometry, material, duration, type = "line") {
+    this.scene.add(object);
+    this.transientEffects.push({
+      object,
+      geometry,
+      material,
+      duration,
+      life: duration,
+      type
+    });
+
+    return object;
+  }
+
+  showWeaponShot(origin, direction, range = 60, impactPoint = null, color = 0x58eaff) {
+    if (!this.scene || !origin || !direction) return;
+
+    const THREE = this.THREE;
+    const start = origin.clone();
+    const end = impactPoint
+      ? impactPoint.clone()
+      : start.clone().add(
+          direction.clone().normalize().multiplyScalar(range)
+        );
+
+    const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+      start,
+      end
+    ]);
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const tracer = new THREE.Line(lineGeometry, lineMaterial);
+    tracer.renderOrder = 15;
+    this.addTransientEffect(
+      tracer,
+      lineGeometry,
+      lineMaterial,
+      0.085,
+      "line"
+    );
+
+    const flashGeometry = new THREE.SphereGeometry(0.075, 6, 5);
+    const flashMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffdf9a,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const flash = new THREE.Mesh(flashGeometry, flashMaterial);
+    flash.position.copy(start);
+    flash.renderOrder = 16;
+    this.addTransientEffect(
+      flash,
+      flashGeometry,
+      flashMaterial,
+      0.055,
+      "flash"
+    );
+
+    if (impactPoint) {
+      const impactGeometry = new THREE.SphereGeometry(0.11, 6, 5);
+      const impactMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffc76b,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        toneMapped: false
+      });
+      const impact = new THREE.Mesh(impactGeometry, impactMaterial);
+      impact.position.copy(impactPoint);
+      impact.renderOrder = 17;
+      this.addTransientEffect(
+        impact,
+        impactGeometry,
+        impactMaterial,
+        0.16,
+        "flash"
+      );
+    }
+  }
+
+  clearTransientEffects() {
+    for (const effect of this.transientEffects) {
+      this.scene?.remove(effect.object);
+      effect.geometry?.dispose();
+      effect.material?.dispose();
+    }
+
+    this.transientEffects = [];
+        }
+    getGroundHeight(x, z, currentHeight = 0) {
     let bestHeight = 0;
     let bestDifference = Infinity;
 
@@ -459,6 +626,55 @@ this.resizeHandler = null;
       thickness,
       darkConcrete
     );
+          for (const side of [-1, 1]) {
+      this.addBuildingWall(
+        x + side * (doorway / 2 + sideWidth / 2),
+        wallHeight / 2,
+        z + depth / 2,
+        sideWidth,
+        wallHeight,
+        thickness,
+        concrete
+      );
+    }
+
+    this.addBox(
+      group,
+      0, 4.2, 0,
+      width, 0.5, depth,
+      darkConcrete,
+      false
+    );
+
+    this.addBox(
+      group,
+      0, 4.48, 0,
+      width - 1, 0.08, depth - 1,
+      floorMat,
+      false
+    );
+
+    for (const side of [-1, 1]) {
+      this.addBuildingWall(
+        x + side * (width / 2),
+        6.25,
+        z,
+        thickness,
+        3.2,
+        depth,
+        darkConcrete
+      );
+    }
+
+    this.addBuildingWall(
+      x,
+      6.25,
+      z - depth / 2,
+      width,
+      3.2,
+      thickness,
+      darkConcrete
+    );
 
     for (const side of [-1, 1]) {
       this.addBuildingWall(
@@ -565,18 +781,22 @@ this.resizeHandler = null;
       const startZ = -8.5;
       const endZ = -19;
       const height = 4.45;
-      const length = startZ - endZ;
+      const horizontalRun = Math.abs(startZ - endZ);
+      const length = Math.hypot(horizontalRun, height);
       const centerZ = (startZ + endZ) / 2;
-      const angle = Math.atan2(height, length);
+      const angle = Math.atan2(height, horizontalRun);
       const rampWidth = 5;
+      const thickness = 0.42;
+      const centerY =
+        height / 2 - (thickness / 2) * Math.cos(angle);
 
       const ramp = this.addBox(
         this.scene,
         buildingX,
-        height / 2,
+        centerY,
         centerZ,
         rampWidth,
-        0.42,
+        thickness,
         length,
         deck,
         false
@@ -587,8 +807,8 @@ this.resizeHandler = null;
       this.floorZones.push({
         minX: buildingX - rampWidth / 2 + 0.2,
         maxX: buildingX + rampWidth / 2 - 0.2,
-        minZ: endZ,
-        maxZ: startZ,
+        minZ: Math.min(startZ, endZ),
+        maxZ: Math.max(startZ, endZ),
         startZ,
         endZ,
         startHeight: 0,
@@ -602,7 +822,7 @@ this.resizeHandler = null;
         const rail = this.addBox(
           this.scene,
           railX,
-          height / 2 + 0.58,
+          centerY + 0.58,
           centerZ,
           0.24,
           1.16,
@@ -618,6 +838,7 @@ this.resizeHandler = null;
           const rotatedDepth =
             Math.abs(Math.cos(angle)) * length +
             Math.abs(Math.sin(angle)) * 1.16;
+
           const rotatedHeight =
             Math.abs(Math.cos(angle)) * 1.16 +
             Math.abs(Math.sin(angle)) * length;
@@ -629,6 +850,7 @@ this.resizeHandler = null;
             rail.position.y - rotatedHeight / 2;
           collider.userData.top =
             rail.position.y + rotatedHeight / 2;
+
           collider.scale.set(
             1,
             rotatedHeight / 1.16,
@@ -639,7 +861,7 @@ this.resizeHandler = null;
         this.addTrim(
           this.scene,
           railX,
-          height / 2 + 1.18,
+          centerY + 1.18,
           centerZ,
           0.12,
           0.08,
@@ -668,8 +890,9 @@ this.resizeHandler = null;
         height: 4.57
       });
     }
-        }
-    createArenaFloor() {
+  }
+
+  createArenaFloor() {
     const THREE = this.THREE;
 
     const groundMat = this.mat(0x555e61);
@@ -836,9 +1059,8 @@ this.resizeHandler = null;
       maxZ: 75,
       height: 0
     });
-  }
-
-  createFloatingPlatforms() {
+        }
+    createFloatingPlatforms() {
     const steel = this.mat(0x343d42, 0.42, 0.65);
     const deckMat = this.mat(0x737c7d);
     const undersideMat = this.mat(0x252d31);
@@ -972,24 +1194,29 @@ this.resizeHandler = null;
       maxZ: 28.5,
       height: 8.325
     });
-        const makeRamp = (
+
+    const makeRamp = (
       x,
       startZ,
       endZ,
       height,
       width
     ) => {
-      const length = Math.abs(startZ - endZ);
+      const horizontalRun = Math.abs(startZ - endZ);
+      const length = Math.hypot(horizontalRun, height);
       const centerZ = (startZ + endZ) / 2;
-      const angle = Math.atan2(height, length);
+      const angle = Math.atan2(height, horizontalRun);
+      const thickness = 0.42;
+      const centerY =
+        height / 2 - (thickness / 2) * Math.cos(angle);
 
       const ramp = this.addBox(
         this.scene,
         x,
-        height / 2,
+        centerY,
         centerZ,
         width,
-        0.42,
+        thickness,
         length,
         deckMat,
         false
@@ -1015,7 +1242,7 @@ this.resizeHandler = null;
         const rail = this.addBox(
           this.scene,
           railX,
-          height / 2 + 0.62,
+          centerY + 0.62,
           centerZ,
           0.24, 1.24, length,
           steel,
@@ -1029,6 +1256,7 @@ this.resizeHandler = null;
           const rotatedDepth =
             Math.abs(Math.cos(angle)) * length +
             Math.abs(Math.sin(angle)) * 1.24;
+
           const rotatedHeight =
             Math.abs(Math.cos(angle)) * 1.24 +
             Math.abs(Math.sin(angle)) * length;
@@ -1040,6 +1268,7 @@ this.resizeHandler = null;
             rail.position.y - rotatedHeight / 2;
           collider.userData.top =
             rail.position.y + rotatedHeight / 2;
+
           collider.scale.set(
             1,
             rotatedHeight / 1.24,
@@ -1050,7 +1279,7 @@ this.resizeHandler = null;
         this.addTrim(
           this.scene,
           railX,
-          height / 2 + 1.27,
+          centerY + 1.27,
           centerZ,
           0.1, 0.08, length,
           0xe7a52d
@@ -1063,8 +1292,7 @@ this.resizeHandler = null;
     makeRamp(0, 49, 27, 8.325, 6);
     makeRamp(0, -25, -41, 6.325, 7);
   }
-
-  createArenaCover() {
+    createArenaCover() {
     const concrete = this.mat(0x5e686b);
     const steel = this.mat(0x303a3e, 0.42, 0.65);
     const yellow = this.mat(0xe4a32b);
@@ -1174,6 +1402,9 @@ this.resizeHandler = null;
         );
 
         lamp.position.set(x, 13.7, z);
+        lamp.userData.baseIntensity = 1.1;
+        lamp.userData.phase = (x + z) * 0.013;
+
         this.scene.add(lamp);
         this.lamps.push(lamp);
 
@@ -1186,8 +1417,9 @@ this.resizeHandler = null;
         this.scene.add(bulb);
       }
     }
-      }
-        createCity() {
+  }
+
+  createCity() {
     this.createArenaFloor();
 
     this.createEnterableBuilding(
@@ -1258,9 +1490,18 @@ this.resizeHandler = null;
     });
 
     const objectiveMaterial = [
-      new this.THREE.MeshBasicMaterial({ color: 0xffb33c, toneMapped: false }),
-      new this.THREE.MeshBasicMaterial({ color: 0x4bdcff, toneMapped: false }),
-      new this.THREE.MeshBasicMaterial({ color: 0xff5b70, toneMapped: false })
+      new this.THREE.MeshBasicMaterial({
+        color: 0xffb33c,
+        toneMapped: false
+      }),
+      new this.THREE.MeshBasicMaterial({
+        color: 0x4bdcff,
+        toneMapped: false
+      }),
+      new this.THREE.MeshBasicMaterial({
+        color: 0xff5b70,
+        toneMapped: false
+      })
     ];
 
     const objectivePositions = [
@@ -1271,6 +1512,7 @@ this.resizeHandler = null;
 
     for (let i = 0; i < objectivePositions.length; i++) {
       const point = objectivePositions[i];
+
       const marker = new this.THREE.Mesh(
         new this.THREE.CylinderGeometry(0.72, 0.9, 0.12, 8),
         objectiveMaterial[i]
@@ -1279,6 +1521,18 @@ this.resizeHandler = null;
       marker.position.set(point.x, 0.12, point.z);
       marker.userData.objective = point.name;
       this.scene.add(marker);
+
+      this.animatedObjects.push({
+        mesh: marker,
+        baseY: 0.12,
+        phase: i * 2.1,
+        rotationSpeed: 0.38 + i * 0.08,
+        pulseSpeed: 2.2,
+        pulseAmount: 0.035,
+        floatSpeed: 1.7,
+        floatAmount: 0.035
+      });
+
       this.landmarks.push(point);
     }
   }
@@ -1302,9 +1556,18 @@ this.resizeHandler = null;
     this.pickups = [];
     this.landmarks = [];
     this.floorZones = [];
+    this.animatedObjects = [];
+
+    this.clearTransientEffects();
 
     if (this.scene) {
       const children = [...this.scene.children];
+
+      const sharedGeometries = new Set(
+        this.boxGeometries.values()
+      );
+
+      const disposedMaterials = new Set();
 
       for (const child of children) {
         if (this.baseSceneChildren.has(child)) continue;
@@ -1312,7 +1575,10 @@ this.resizeHandler = null;
         this.scene.remove(child);
 
         child.traverse?.(object => {
-          if (object.geometry) {
+          if (
+            object.geometry &&
+            !sharedGeometries.has(object.geometry)
+          ) {
             object.geometry.dispose();
           }
 
@@ -1322,7 +1588,13 @@ this.resizeHandler = null;
               : [object.material];
 
             for (const material of materials) {
-              material.dispose?.();
+              if (
+                material &&
+                !disposedMaterials.has(material)
+              ) {
+                material.dispose?.();
+                disposedMaterials.add(material);
+              }
             }
           }
         });
@@ -1367,7 +1639,6 @@ this.resizeHandler = null;
 
     const group = new THREE.Group();
 
-    const skin = this.mat(0xb77d58, 0.88, 0.02);
     const glove = this.mat(0x292d30, 0.92, 0.05);
     const sleeve = this.mat(0x303b3d, 0.95, 0.02);
     const gunMetal = this.mat(0x171c20, 0.4, 0.75);
@@ -1503,18 +1774,17 @@ this.resizeHandler = null;
         0.1, 0.07, 0.08,
         gunDark
       );
-        }
-        group.position.set(0, -0.22, -0.42);
-    group.rotation.set(0, 0, 0);
+    }
 
+    group.position.set(0, -0.22, -0.42);
+    group.rotation.set(0, 0, 0);
     group.renderOrder = 10;
 
     this.camera.add(group);
     this.firstPersonWeapon = group;
 
     return group;
-  }
-
+       }
     createPlayerAvatar(player, characterIndex = 0) {
     if (!this.scene || !player) return null;
 
@@ -1552,6 +1822,11 @@ this.resizeHandler = null;
   setCamera(player, yaw, pitch) {
     if (!this.camera || !player) return;
 
+    const dt = Math.min(
+      Math.max(this.frameDelta || 1 / 60, 0),
+      0.05
+    );
+
     const distance = 5.8;
     const height = 3.2;
     const aimDistance = 10;
@@ -1562,9 +1837,9 @@ this.resizeHandler = null;
     const cameraZ =
       player.z + Math.cos(yaw || 0) * distance;
 
-    this.camera.position.set(
+    const desiredCamera = new this.THREE.Vector3(
       cameraX,
-      (player.groundY || 0) + height,
+      (player.y || player.groundY || 0) + height,
       cameraZ
     );
 
@@ -1578,11 +1853,32 @@ this.resizeHandler = null;
       player.y -
       Math.tan(pitch || 0) * aimDistance;
 
-    this.camera.lookAt(
+    const desiredLookTarget = new this.THREE.Vector3(
       aimX,
       aimY,
       aimZ
     );
+
+    if (!this.cameraInitialized) {
+      this.camera.position.copy(desiredCamera);
+      this.cameraLookTarget.copy(desiredLookTarget);
+      this.cameraInitialized = true;
+    } else {
+      const cameraAlpha = 1 - Math.exp(-12 * dt);
+      const lookAlpha = 1 - Math.exp(-15 * dt);
+
+      this.camera.position.lerp(
+        desiredCamera,
+        cameraAlpha
+      );
+
+      this.cameraLookTarget.lerp(
+        desiredLookTarget,
+        lookAlpha
+      );
+    }
+
+    this.camera.lookAt(this.cameraLookTarget);
   }
 
   dispose() {
@@ -1602,8 +1898,12 @@ this.resizeHandler = null;
     this.enemies = [];
     this.disposePlayerAvatar();
 
+    this.clearTransientEffects();
+    this.animatedObjects = [];
+
     if (this.firstPersonWeapon && this.camera) {
       this.camera.remove(this.firstPersonWeapon);
+
       this.firstPersonWeapon.traverse(object => {
         object.geometry?.dispose();
 
@@ -1626,7 +1926,9 @@ this.resizeHandler = null;
       const materials = new Set();
 
       this.scene.traverse(object => {
-        if (object.geometry) geometries.add(object.geometry);
+        if (object.geometry) {
+          geometries.add(object.geometry);
+        }
 
         if (object.material) {
           const list = Array.isArray(object.material)
@@ -1663,3 +1965,4 @@ this.resizeHandler = null;
     this.landmarks = [];
   }
 }
+  
