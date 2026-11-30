@@ -1,4 +1,3 @@
-
 import Weapon from "../models/Weapon.js";
 
 export default class GameController {
@@ -45,6 +44,7 @@ export default class GameController {
     this.nearbyPickup = null;
 
     this.raycaster = new THREE.Raycaster();
+    this.enemyTracers = [];
 
     this.$ = id => document.getElementById(id);
   }
@@ -407,6 +407,13 @@ export default class GameController {
         this.currentWeapon ? "flex" : "none";
     }
 
+    const reloadButton = this.$("reloadBtn");
+
+    if (reloadButton) {
+      reloadButton.style.display =
+        this.currentWeapon ? "flex" : "none";
+    }
+
     this.renderWeaponInventory();
   }
 
@@ -515,7 +522,7 @@ export default class GameController {
         x: 8,
         z: -8,
         color: 0x55ff99
-      },
+                },
       {
         type: "ammo",
         x: 0,
@@ -829,6 +836,7 @@ export default class GameController {
       if (!enemy.active) continue;
 
       enemy.health -= damage;
+      this.playSfx?.("hit");
 
       enemy.hitReaction?.(
         Math.min(2, damage / 25)
@@ -858,12 +866,7 @@ export default class GameController {
       this.toast("HIT!");
     }
 
-    this.sound(
-      weapon.type === "shotgun" ? 110 : 180,
-      0.07,
-      0.1,
-      "square"
-    );
+    this.playSfx?.("gun");
   }
 
   // ==========================================
@@ -907,7 +910,7 @@ export default class GameController {
 
     this.toast("RELOADED +" + transferred);
 
-    this.sound(420, 0.15, 0.1);
+    this.playSfx?.("reload");
   }
 
   // ==========================================
@@ -943,7 +946,7 @@ export default class GameController {
       }, 180);
     }
 
-    this.sound(85, 0.12, 0.12, "sawtooth");
+    this.playSfx?.("hit");
 
     if (this.health <= 0) {
       this.endGame();
@@ -1034,6 +1037,64 @@ export default class GameController {
   }
 
   // ==========================================
+  // ENEMY BULLET TRACERS
+  // ==========================================
+
+  createEnemyTracer(start, end) {
+    const THREE = this.THREE;
+
+    const geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(start.x, start.y, start.z),
+      new THREE.Vector3(end.x, end.y, end.z)
+    ]);
+          const material = new THREE.LineBasicMaterial({
+      color: 0xffbd68,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false
+    });
+
+    const line = new THREE.Line(geometry, material);
+
+    this.view.scene.add(line);
+
+    this.enemyTracers.push({
+      line,
+      life: 0.14,
+      maxLife: 0.14
+    });
+  }
+
+  updateEnemyTracers(dt) {
+    for (let i = this.enemyTracers.length - 1; i >= 0; i--) {
+      const tracer = this.enemyTracers[i];
+
+      tracer.life -= dt;
+
+      if (tracer.life <= 0) {
+        this.view.scene.remove(tracer.line);
+        tracer.line.geometry.dispose();
+        tracer.line.material.dispose();
+        this.enemyTracers.splice(i, 1);
+        continue;
+      }
+
+      tracer.line.material.opacity =
+        tracer.life / tracer.maxLife;
+    }
+  }
+
+  clearEnemyTracers() {
+    for (const tracer of this.enemyTracers) {
+      this.view.scene.remove(tracer.line);
+      tracer.line.geometry.dispose();
+      tracer.line.material.dispose();
+    }
+
+    this.enemyTracers = [];
+  }
+
+  // ==========================================
   // ENEMY UPDATE
   // ==========================================
 
@@ -1081,6 +1142,54 @@ export default class GameController {
       if (distance < 1.5) {
         enemy.attack?.();
         this.damagePlayer(10);
+      } else if (distance <= 30) {
+        if (!Number.isFinite(enemy._rangedCooldown)) {
+          enemy._rangedCooldown = Math.random() * 1.5;
+        }
+
+        enemy._rangedCooldown = Math.max(
+          0,
+          enemy._rangedCooldown - dt
+        );
+
+        if (enemy._rangedCooldown <= 0) {
+          enemy._rangedCooldown =
+            2.2 + Math.random() * 1.2;
+
+          const hitChance = Math.max(
+            0.45,
+            0.74 - distance * 0.009
+          );
+
+          const hitPlayer = Math.random() < hitChance;
+
+          const start = {
+            x: enemy.group.position.x,
+            y: enemy.group.position.y + 1.35,
+            z: enemy.group.position.z
+          };
+
+          const end = {
+            x: this.player.x + (hitPlayer ? 0 : (Math.random() - 0.5) * 7),
+            y: this.player.y - 0.45,
+            z: this.player.z + (hitPlayer ? 0 : (Math.random() - 0.5) * 7)
+          };
+
+          this.createEnemyTracer(start, end);
+
+          this.playPositionalSfx?.(
+            "gun",
+            start.x,
+            start.y,
+            start.z
+          );
+
+          if (hitPlayer) {
+            this.damagePlayer(
+              8 + Math.floor(Math.random() * 5)
+            );
+          }
+        }
       }
     }
 
@@ -1164,6 +1273,8 @@ export default class GameController {
 
     this.updateCamera();
 
+    this.updateEnemyTracers(dt);
+
     this.updateHealthHud();
 
     this.score.update?.(dt);
@@ -1243,6 +1354,8 @@ export default class GameController {
 
     this.player.reset?.();
     this.score.reset?.();
+
+    this.clearEnemyTracers();
 
     this.view.resetWorld();
 
@@ -1428,6 +1541,7 @@ export default class GameController {
     if (bestTimeElement) {
       bestTimeElement.textContent =
         this.formatTime(best);
+
     }
 
     if (hud) {
@@ -1457,8 +1571,8 @@ export default class GameController {
       if (
         this.joystickPointer !== event.pointerId
       ) {
-        return;
-      }
+        return;  
+            }
 
       const rect = base.getBoundingClientRect();
 
@@ -1788,6 +1902,8 @@ export default class GameController {
 
     bindClick("pickupBtn", () => this.pickup());
 
+    bindClick("reloadBtn", () => this.reload());
+
     bindClick("jumpBtn", () => {
       if (!this.playing || this.paused) {
         return;
@@ -1977,7 +2093,4 @@ export default class GameController {
 
     this.playAudio();
   }
-          }
-  
-      
-          
+    }
