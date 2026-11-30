@@ -1,4 +1,5 @@
 import Enemy from "../models/Enemy.js";
+import PlayerAvatar from "../models/PlayerAvatar.js";
 
 function rand(min, max) {
   return min + Math.random() * (max - min);
@@ -25,7 +26,9 @@ export default class GameView {
     this.boxGeometries = new Map();
     this.baseSceneChildren = new Set();
     this.firstPersonWeapon = null;
-    this.resizeHandler = null;
+this.playerAvatar = null;
+this.playerCharacterIndex = 0;
+this.resizeHandler = null;
 
     this.portraitPaths = [
       "./assets/63.jpg",
@@ -1512,26 +1515,74 @@ export default class GameView {
     return group;
   }
 
+    createPlayerAvatar(player, characterIndex = 0) {
+    if (!this.scene || !player) return null;
+
+    this.disposePlayerAvatar();
+
+    this.playerCharacterIndex =
+      Math.abs(Number(characterIndex) || 0) % 4;
+
+    this.playerAvatar = new PlayerAvatar(
+      this.THREE,
+      this.scene,
+      player
+    );
+
+    this.playerAvatar.setCharacter(
+      this.playerCharacterIndex
+    );
+
+    return this.playerAvatar;
+  }
+
+  updatePlayerAvatar(dt) {
+    if (!this.playerAvatar) return;
+
+    this.playerAvatar.update(dt);
+  }
+
+  disposePlayerAvatar() {
+    if (!this.playerAvatar) return;
+
+    this.playerAvatar.dispose();
+    this.playerAvatar = null;
+  }
+
   setCamera(player, yaw, pitch) {
     if (!this.camera || !player) return;
 
+    const distance = 5.8;
+    const height = 3.2;
+    const aimDistance = 10;
+
+    const cameraX =
+      player.x + Math.sin(yaw || 0) * distance;
+
+    const cameraZ =
+      player.z + Math.cos(yaw || 0) * distance;
+
     this.camera.position.set(
-      player.x,
-      player.y,
-      player.z
+      cameraX,
+      (player.groundY || 0) + height,
+      cameraZ
     );
 
-    this.camera.rotation.order = "YXZ";
-    this.camera.rotation.y = yaw || 0;
-    this.camera.rotation.x = pitch || 0;
-  }
+    const aimX =
+      player.x - Math.sin(yaw || 0) * aimDistance;
 
-  render() {
-    if (!this.renderer || !this.scene || !this.camera) {
-      return;
-    }
+    const aimZ =
+      player.z - Math.cos(yaw || 0) * aimDistance;
 
-    this.renderer.render(this.scene, this.camera);
+    const aimY =
+      player.y -
+      Math.tan(pitch || 0) * aimDistance;
+
+    this.camera.lookAt(
+      aimX,
+      aimY,
+      aimZ
+    );
   }
 
   dispose() {
@@ -1549,6 +1600,7 @@ export default class GameView {
     }
 
     this.enemies = [];
+    this.disposePlayerAvatar();
 
     if (this.firstPersonWeapon && this.camera) {
       this.camera.remove(this.firstPersonWeapon);
