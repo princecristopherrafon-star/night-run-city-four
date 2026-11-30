@@ -1,5 +1,6 @@
 import Enemy from "../models/Enemy.js";
 import PlayerAvatar from "../models/PlayerAvatar.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 function rand(min, max) {
   return min + Math.random() * (max - min);
@@ -35,6 +36,10 @@ export default class GameView {
     this.frameDelta = 1 / 60;
     this.cameraInitialized = false;
     this.cameraLookTarget = null;
+    this.mapUrl = "./assets/fps_map_optimized.glb";
+    this.mapRoot = null;
+    this.mapCollisionRecords = [];
+    this.mapScale = 0.62;
 
     this.portraitPaths = [
       "./assets/63.jpg",
@@ -54,85 +59,166 @@ export default class GameView {
     };
   }
 
-  init() {
+  async init() {
     const THREE = this.THREE;
-
     this.scene = new THREE.Scene();
-    // Clear, high-visibility futuristic battlefield. Fog is intentionally disabled.
     this.scene.background = new THREE.Color(0x101b2b);
-
-    this.camera = new THREE.PerspectiveCamera(
-      75,
-      window.innerWidth / Math.max(1, window.innerHeight),
-      0.1,
-      700
-    );
-
+    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 700);
     this.camera.position.set(0, 5, 12);
     this.scene.add(this.camera);
-
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      powerPreference: "high-performance",
-      stencil: false,
-      depth: true
-    });
-
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 1)
-    );
-
-    this.renderer.setSize(
-      window.innerWidth,
-      window.innerHeight
-    );
-
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false, depth: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
-
-    const container =
-      document.getElementById("game") || document.body;
-
+    const container = document.getElementById("game") || document.body;
     container.appendChild(this.renderer.domElement);
-
-    this.renderer.domElement.style.display = "block";
-    this.renderer.domElement.style.width = "100%";
-    this.renderer.domElement.style.height = "100%";
-    this.renderer.domElement.style.touchAction = "none";
-
+    Object.assign(this.renderer.domElement.style, { display: "block", width: "100%", height: "100%", touchAction: "none" });
     this.clock = new THREE.Clock();
     this.textureLoader = new THREE.TextureLoader();
-
-    const hemisphere = new THREE.HemisphereLight(
-      0xdce5e9,
-      0x343a3e,
-      1.9
-    );
-
-    this.scene.add(hemisphere);
-
-    const sunlight = new THREE.DirectionalLight(
-      0xffe8c7,
-      2.0
-    );
-
+    this.scene.add(new THREE.HemisphereLight(0xdce5e9, 0x343a3e, 1.9));
+    const sunlight = new THREE.DirectionalLight(0xffe8c7, 2.0);
     sunlight.position.set(-38, 68, 32);
     sunlight.castShadow = false;
     this.scene.add(sunlight);
-
-    this.baseSceneChildren = new Set(this.scene.children);
     this.cameraLookTarget = new THREE.Vector3();
-
+    await this.loadCityMap();
+    this.baseSceneChildren = new Set(this.scene.children);
     this.createCity();
     this.createEnemies();
     this.createObstacles();
-
     this.resizeHandler = () => this.resizeRenderer();
     window.addEventListener("resize", this.resizeHandler);
-
     return this;
+  }
+
+  async loadCityMap() {
+    if (this.mapRoot) return this.mapRoot;
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(this.mapUrl);
+    if (!gltf || !gltf.scene) throw new Error("CS FIRE: FPS map GLB did not contain a scene.");
+    const root = gltf.scene;
+    root.name = "CS_FIRE_FPS_MAP";
+    root.position.set(0, 0, 0);
+    root.scale.setScalar(this.mapScale);
+    root.updateMatrixWorld(true);
+    const maxAnisotropy = this.renderer && this.renderer.capabilities ? Math.min(2, this.renderer.capabilities.getMaxAnisotropy()) : 1;
+    root.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = false;
+      object.receiveShadow = false;
+      object.frustumCulled = true;
+      const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+      for (const material of materials) {
+        if (material.map) {
+          material.map.anisotropy = maxAnisotropy;
+          material.map.needsUpdate = true;
+        }
+      }
+    });
+    this.mapRoot = root;
+    this.scene.add(root);
+    this.mapCollisionRecords = this.buildMapCollisionRecords(root);
+    console.info("CS FIRE: FPS map loaded", { file: this.mapUrl, scale: this.mapScale, meshes: this.countMapMeshes(root), collisionRegions: this.mapCollisionRecords.length });
+    return root;
+  }
+
+  countMapMeshes(root) {
+    let count = 0;
+    root.traverse(object => { if (object.isMesh) count++; });
+    return count;
+  }
+
+  buildMapCollisionRecords(root) {
+    const cellSize = 0.85;
+    const wallHeight = 2.35;
+    const rows = new Map();
+    const addCell = (x, z) => {
+      const cellX = Math.floor(x / cellSize);
+      const cellZ = Math.floor(z / cellSize);
+      let row = rows.get(cellZ);
+      if (!row) { row = new Set(); rows.set(cellZ, row); }
+      row.add(cellX);
+    };
+    const sampleEdge = (a, b) => {
+      const dx = b[0] - a[0];
+      const dz = b[2] - a[2];
+      const length = Math.hypot(dx, dz);
+      if (length < 0.08 || length > 24) return;
+      const steps = Math.max(1, Math.ceil(length / (cellSize * 0.45)));
+      for (let step = 0; step <= steps; step++) {
+        const t = step / steps;
+        addCell(a[0] + dx * t, a[2] + dz * t);
+      }
+    };
+    root.updateMatrixWorld(true);
+    root.traverse(mesh => {
+      if (!mesh.isMesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
+      const geometry = mesh.geometry;
+      const position = geometry.attributes.position;
+      const index = geometry.index;
+      const indices = index ? index.array : null;
+      const triangleCount = index ? Math.floor(index.count / 3) : Math.floor(position.count / 3);
+      const values = position.array;
+      const stride = position.itemSize || 3;
+      const matrix = mesh.matrixWorld.elements;
+      const vertex = vertexIndex => {
+        const offset = vertexIndex * stride;
+        const x = values[offset], y = values[offset + 1], z = values[offset + 2];
+        return [matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12], matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13], matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14]];
+      };
+      for (let triangle = 0; triangle < triangleCount; triangle++) {
+        const offset = triangle * 3;
+        const a = vertex(indices ? indices[offset] : offset);
+        const b = vertex(indices ? indices[offset + 1] : offset + 1);
+        const c = vertex(indices ? indices[offset + 2] : offset + 2);
+        const minY = Math.min(a[1], b[1], c[1]);
+        const maxY = Math.max(a[1], b[1], c[1]);
+        if (maxY < 0.08 || minY > wallHeight) continue;
+        const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
+        const acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
+        const nx = aby * acz - abz * acy;
+        const ny = abz * acx - abx * acz;
+        const nz = abx * acy - aby * acx;
+        const normalLength = Math.hypot(nx, ny, nz);
+        if (normalLength < 0.000001 || Math.abs(ny) / normalLength > 0.38) continue;
+        sampleEdge(a, b); sampleEdge(b, c); sampleEdge(c, a);
+      }
+    });
+    const runsByRow = new Map();
+    for (const [rowZ, cells] of rows) {
+      const sortedX = [...cells].sort((a, b) => a - b);
+      const runs = [];
+      for (const cellX of sortedX) {
+        const last = runs[runs.length - 1];
+        if (last && cellX <= last.end + 1) last.end = Math.max(last.end, cellX);
+        else runs.push({ start: cellX, end: cellX });
+      }
+      runsByRow.set(rowZ, runs);
+    }
+    const active = new Map();
+    const completed = [];
+    for (const rowZ of [...runsByRow.keys()].sort((a, b) => a - b)) {
+      const next = new Map();
+      for (const run of runsByRow.get(rowZ)) {
+        const key = run.start + ":" + run.end;
+        const previous = active.get(key);
+        if (previous && previous.endZ === rowZ - 1) {
+          previous.endZ = rowZ; next.set(key, previous);
+        } else next.set(key, { startX: run.start, endX: run.end, startZ: rowZ, endZ: rowZ });
+      }
+      for (const [key, rectangle] of active) if (!next.has(key)) completed.push(rectangle);
+      active.clear();
+      for (const [key, rectangle] of next) active.set(key, rectangle);
+    }
+    for (const rectangle of active.values()) completed.push(rectangle);
+    return completed.map(rectangle => {
+      const widthCells = rectangle.endX - rectangle.startX + 1;
+      const depthCells = rectangle.endZ - rectangle.startZ + 1;
+      return { x: (rectangle.startX + widthCells / 2) * cellSize, z: (rectangle.startZ + depthCells / 2) * cellSize, width: widthCells * cellSize, depth: depthCells * cellSize, bottom: 0, top: wallHeight, height: wallHeight };
+    });
   }
 
   resizeRenderer() {
@@ -192,7 +278,7 @@ export default class GameView {
       effect.life -= dt;
 
       const progress = Math.max(
-        0,
+                0,
         Math.min(1, 1 - effect.life / effect.duration)
       );
 
@@ -469,8 +555,7 @@ export default class GameView {
       false
     );
   }
-
-  createEnemies() {
+    createEnemies() {
     this.enemies = [];
 
     for (let i = 0; i < 4; i++) {
@@ -749,7 +834,7 @@ export default class GameView {
       8, 0.85, 0.2,
       steel,
       false
-    );
+          );
 
     this.addTrim(
       group,
@@ -1028,7 +1113,7 @@ export default class GameView {
           this.scene,
           side * x,
           0.65,
-          69,
+            69,
           5, 1.3, 1.5,
           steel,
           true
@@ -1307,7 +1392,7 @@ export default class GameView {
           7, 2.2, 2.2,
           concrete,
           true
-        );
+                  );
 
         this.addTrim(
           this.scene,
@@ -1420,121 +1505,18 @@ export default class GameView {
   }
 
   createCity() {
-    this.createArenaFloor();
-
-    this.createEnterableBuilding(
-      "WEST FACILITY",
-      -30,
-      -29,
-      0xe7a52d
-    );
-
-    this.createEnterableBuilding(
-      "EAST FACILITY",
-      30,
-      -29,
-      0x36b7d4
-    );
-
-    this.createBuildingRamps();
-    this.createFloatingPlatforms();
-    this.createArenaCover();
-    this.createArenaLights();
-
-    const landmarkMaterial = this.mat(0x182b35, 0.48, 0.55);
-    const landmarkAccent = new this.THREE.MeshBasicMaterial({
-      color: 0x36d9ef,
-      toneMapped: false
-    });
-
-    this.addBox(
-      this.scene,
-      0,
-      6.5,
-      0,
-      15,
-      13,
-      1.2,
-      landmarkMaterial,
-      true
-    );
-
-    this.addBox(
-      this.scene,
-      0,
-      10.5,
-      -0.66,
-      12,
-      1.1,
-      0.08,
-      landmarkAccent,
-      false
-    );
-
-    this.addBox(
-      this.scene,
-      0,
-      8.8,
-      -0.66,
-      8,
-      0.12,
-      0.08,
-      landmarkAccent,
-      false
-    );
-
-    this.landmarks.push({
-      name: "YUDIPARTMENT",
-      x: 0,
-      z: 0
-    });
-
-    const objectiveMaterial = [
-      new this.THREE.MeshBasicMaterial({
-        color: 0xffb33c,
-        toneMapped: false
-      }),
-      new this.THREE.MeshBasicMaterial({
-        color: 0x4bdcff,
-        toneMapped: false
-      }),
-      new this.THREE.MeshBasicMaterial({
-        color: 0xff5b70,
-        toneMapped: false
-      })
-    ];
-
-    const objectivePositions = [
-      { name: "A", x: -42, z: 0 },
-      { name: "B", x: 0, z: 24 },
-      { name: "C", x: 42, z: 0 }
-    ];
-
-    for (let i = 0; i < objectivePositions.length; i++) {
-      const point = objectivePositions[i];
-
-      const marker = new this.THREE.Mesh(
-        new this.THREE.CylinderGeometry(0.72, 0.9, 0.12, 8),
-        objectiveMaterial[i]
-      );
-
-      marker.position.set(point.x, 0.12, point.z);
-      marker.userData.objective = point.name;
-      this.scene.add(marker);
-
-      this.animatedObjects.push({
-        mesh: marker,
-        baseY: 0.12,
-        phase: i * 2.1,
-        rotationSpeed: 0.38 + i * 0.08,
-        pulseSpeed: 2.2,
-        pulseAmount: 0.035,
-        floatSpeed: 1.7,
-        floatAmount: 0.035
+    if (!this.mapRoot) throw new Error("CS FIRE: FPS map must load before createCity().");
+    if (this.mapRoot.parent !== this.scene) this.scene.add(this.mapRoot);
+    // The map's ground plane is at Y=0. Scale 0.62 fits the existing player limits.
+    this.floorZones.push({ minX: -67, maxX: 67, minZ: -66, maxZ: 66, height: 0 });
+    for (const record of this.mapCollisionRecords) {
+      this.buildings.push({
+        position: new this.THREE.Vector3(record.x, 0, record.z),
+        userData: { width: record.width, height: record.height, depth: record.depth, bottom: record.bottom, top: record.top, solid: true }
       });
-
-      this.landmarks.push(point);
     }
+    this.landmarks.push({ name: "FPS MAP", x: 0, z: 0 });
+    return this.mapRoot;
   }
 
   createObstacles() {
@@ -1688,8 +1670,7 @@ export default class GameView {
     );
 
     addPart(
-      0.31, -0.31, -0.93,
-      0.2, 0.18, 0.22,
+      0.31, -0.31, -0.93,      0.2, 0.18, 0.22,
       glove
     );
 
@@ -1963,6 +1944,7 @@ export default class GameView {
     this.pickups = [];
     this.floorZones = [];
     this.landmarks = [];
+    this.mapRoot = null;
+    this.mapCollisionRecords = [];
   }
-}
-  
+      }
