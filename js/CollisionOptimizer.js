@@ -763,7 +763,7 @@ export function installCollisionOptimization(
   rebuildSpatialGrid(state, view);
   patchEnemyUpdates();
   attachEnemyGrid(state, view);
-  installAdaptiveResolution(view);
+  
 
   controller._csFireSpatialState = state;
   controller._csFireCollisionScratch = [];
