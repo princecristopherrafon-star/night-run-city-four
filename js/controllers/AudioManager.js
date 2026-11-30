@@ -1,7 +1,7 @@
 
 export default class AudioManager {
   constructor() {
-    this.musicOn = false;
+    this.musicOn = true;
     this.effectsOn = true;
 
     this.bgMusic = null;
@@ -12,15 +12,20 @@ export default class AudioManager {
     this.ambientGain = null;
     this.droneOsc = null;
 
+    this.sfxBuffers = new Map();
+    this.sfxPaths = {
+      gun: "./assets/gun.mp3",
+      reload: "./assets/reload.mp3",
+      hit: "./assets/hit.mp3"
+    };
+
+    this.loadingSfx = false;
     this.initialized = false;
     this.controller = null;
+
     this.boundVisibilityHandler = null;
     this.boundPageHideHandler = null;
   }
-
-  // ==========================================
-  // AUDIO FILES
-  // ==========================================
 
   makeAudio() {
     if (this.bgMusic) return;
@@ -56,7 +61,7 @@ export default class AudioManager {
 
       audio.addEventListener("error", () => {
         console.warn(
-          "CS FIRE: Enemy audio failed to load:",
+          "CS FIRE: Enemy ambience failed:",
           src
         );
       });
@@ -64,10 +69,6 @@ export default class AudioManager {
       return audio;
     });
   }
-
-  // ==========================================
-  // CONNECT TO GAME CONTROLLER
-  // ==========================================
 
   attach(controller) {
     this.controller = controller;
@@ -78,21 +79,10 @@ export default class AudioManager {
     controller.bgMusic = this.bgMusic;
     controller.enemyAudio = this.enemyAudio;
 
-    controller.makeAudio = () => {
-      this.makeAudio();
-    };
-
-    controller.playAudio = () => {
-      this.playLobbyMusic();
-    };
-
-    controller.pauseAudio = () => {
-      this.pauseAllMusic();
-    };
-
-    controller.initAudio = () => {
-      this.initializeEffects();
-    };
+    controller.makeAudio = () => this.makeAudio();
+    controller.playAudio = () => this.playLobbyMusic();
+    controller.pauseAudio = () => this.pauseAllMusic();
+    controller.initAudio = () => this.initializeEffects();
 
     controller.sound = (
       frequency = 180,
@@ -100,12 +90,15 @@ export default class AudioManager {
       volume = 0.35,
       type = "sawtooth"
     ) => {
-      this.playEffect(
-        frequency,
-        duration,
-        volume,
-        type
-      );
+      this.playEffect(frequency, duration, volume, type);
+    };
+
+    controller.playSfx = name => {
+      this.playSfx(name);
+    };
+
+    controller.playPositionalSfx = (name, x, y = 1, z) => {
+      this.playPositionalSfx(name, x, y, z);
     };
 
     controller.updateAudio = distance => {
@@ -123,21 +116,15 @@ export default class AudioManager {
     return this;
   }
 
-  // ==========================================
-  // CONTROLLER INPUT BINDING
-  // ==========================================
-
   bindController(controller) {
     this.makeAudio();
 
     controller.setupButtons();
 
-    const oldButton =
-      document.getElementById("musicBtn");
+    const oldButton = document.getElementById("musicBtn");
 
     if (oldButton) {
       const musicButton = oldButton.cloneNode(true);
-
       oldButton.replaceWith(musicButton);
 
       this.updateMusicButton(musicButton);
@@ -168,10 +155,7 @@ export default class AudioManager {
 
     this.boundVisibilityHandler = () => {
       if (document.hidden) {
-        if (
-          controller.playing &&
-          !controller.paused
-        ) {
+        if (controller.playing && !controller.paused) {
           controller.pause();
         }
 
@@ -207,10 +191,6 @@ export default class AudioManager {
     );
   }
 
-  // ==========================================
-  // MENU BACKGROUND MUSIC
-  // ==========================================
-
   playLobbyMusic() {
     this.makeAudio();
 
@@ -239,9 +219,9 @@ export default class AudioManager {
   }
 
   pauseLobbyMusic() {
-    if (!this.bgMusic) return;
-
-    this.bgMusic.pause();
+    if (this.bgMusic) {
+      this.bgMusic.pause();
+    }
   }
 
   pauseAllMusic() {
@@ -252,10 +232,6 @@ export default class AudioManager {
       audio.volume = 0;
     }
   }
-
-  // ==========================================
-  // MUSIC TOGGLE
-  // ==========================================
 
   setMusicEnabled(enabled) {
     this.musicOn = Boolean(enabled);
@@ -285,10 +261,6 @@ export default class AudioManager {
     this.setMusicEnabled(enabled);
   }
 
-  // ==========================================
-  // GAMEPLAY SOUND INITIALIZATION
-  // ==========================================
-
   initializeEffects() {
     this.makeAudio();
 
@@ -298,38 +270,25 @@ export default class AudioManager {
         window.webkitAudioContext;
 
       if (!AudioContextClass) {
-        console.warn(
-          "CS FIRE: Web Audio is not supported."
-        );
+        console.warn("CS FIRE: Web Audio is unsupported.");
         return;
       }
 
       try {
         this.context = new AudioContextClass();
 
-        this.masterGain =
-          this.context.createGain();
+        this.masterGain = this.context.createGain();
+        this.masterGain.gain.value = 0.85;
+        this.masterGain.connect(this.context.destination);
 
-        this.masterGain.gain.value = 0.8;
-
-        this.masterGain.connect(
-          this.context.destination
-        );
-
-        this.ambientGain =
-          this.context.createGain();
-
+        this.ambientGain = this.context.createGain();
         this.ambientGain.gain.value = 0.025;
 
-        const filter =
-          this.context.createBiquadFilter();
-
+        const filter = this.context.createBiquadFilter();
         filter.type = "lowpass";
         filter.frequency.value = 100;
 
-        this.droneOsc =
-          this.context.createOscillator();
-
+        this.droneOsc = this.context.createOscillator();
         this.droneOsc.type = "sawtooth";
         this.droneOsc.frequency.value = 42;
 
@@ -340,17 +299,17 @@ export default class AudioManager {
         this.droneOsc.start();
 
         this.initialized = true;
-
       } catch (error) {
         console.error(
           "CS FIRE: Audio initialization failed.",
           error
         );
+        return;
       }
     }
 
     this.resumeContext();
-
+    this.loadSfxBuffers();
     this.pauseLobbyMusic();
   }
 
@@ -359,18 +318,129 @@ export default class AudioManager {
       this.context &&
       this.context.state === "suspended"
     ) {
-      this.context.resume().catch(error => {
-        console.warn(
-          "CS FIRE: Audio resume failed.",
-          error
-        );
-      });
+      this.context.resume().catch(() => {});
     }
   }
 
-  // ==========================================
-  // GAMEPLAY SOUND EFFECTS
-  // ==========================================
+  async loadSfxBuffers() {
+    if (
+      this.loadingSfx ||
+      !this.context ||
+      this.sfxBuffers.size === 3
+    ) {
+      return;
+    }
+
+    this.loadingSfx = true;
+
+    for (const [name, path] of Object.entries(this.sfxPaths)) {
+      if (this.sfxBuffers.has(name)) continue;
+
+      try {
+        const response = await fetch(encodeURI(path));
+
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.arrayBuffer();
+        const buffer = await this.context.decodeAudioData(data);
+
+        this.sfxBuffers.set(name, buffer);
+      } catch (error) {
+        console.warn(
+          "CS FIRE: Could not load sound:",
+          path,
+          error
+        );
+      }
+    }
+
+    this.loadingSfx = false;
+  }
+
+  playSfx(name, volume = 1) {
+    if (!this.effectsOn || !this.context) return;
+
+    this.resumeContext();
+
+    const buffer = this.sfxBuffers.get(name);
+
+    if (!buffer) {
+      this.loadSfxBuffers();
+      return;
+    }
+
+    try {
+      const source = this.context.createBufferSource();
+      const gain = this.context.createGain();
+
+      source.buffer = buffer;
+      gain.gain.value = Math.max(0, Math.min(volume, 1));
+
+      source.connect(gain);
+      gain.connect(this.masterGain);
+
+      source.addEventListener("ended", () => {
+        source.disconnect();
+        gain.disconnect();
+      }, { once: true });
+
+      source.start(0);
+    } catch (error) {
+      console.warn("CS FIRE: SFX playback failed:", error);
+    }
+  }
+
+  playPositionalSfx(name, x, y = 1, z) {
+    if (!this.effectsOn || !this.context) return;
+
+    this.resumeContext();
+
+    const buffer = this.sfxBuffers.get(name);
+
+    if (!buffer) {
+      this.loadSfxBuffers();
+      return;
+    }
+
+    try {
+      const source = this.context.createBufferSource();
+      const panner = this.context.createPanner();
+      const gain = this.context.createGain();
+
+      source.buffer = buffer;
+
+      panner.panningModel = "HRTF";
+      panner.distanceModel = "inverse";
+      panner.refDistance = 5;
+      panner.maxDistance = 65;
+      panner.rolloffFactor = 1.15;
+
+      panner.positionX.value = Number(x) || 0;
+      panner.positionY.value = Number(y) || 1;
+      panner.positionZ.value = Number(z) || 0;
+
+      gain.gain.value = 0.95;
+
+      source.connect(panner);
+      panner.connect(gain);
+      gain.connect(this.masterGain);
+
+      source.addEventListener("ended", () => {
+        source.disconnect();
+        panner.disconnect();
+        gain.disconnect();
+      }, { once: true });
+
+      source.start(0);
+    } catch (error) {
+      console.warn(
+        "CS FIRE: Positional sound failed:",
+        error
+      );
+    }
+  }
 
   playEffect(
     frequency = 180,
@@ -389,12 +459,8 @@ export default class AudioManager {
     this.resumeContext();
 
     try {
-      const oscillator =
-        this.context.createOscillator();
-
-      const gain =
-        this.context.createGain();
-
+      const oscillator = this.context.createOscillator();
+      const gain = this.context.createGain();
       const now = this.context.currentTime;
 
       const safeDuration = Math.max(
@@ -413,7 +479,6 @@ export default class AudioManager {
       );
 
       oscillator.type = type;
-
       oscillator.frequency.setValueAtTime(
         safeFrequency,
         now
@@ -424,11 +489,7 @@ export default class AudioManager {
         now + safeDuration
       );
 
-      gain.gain.setValueAtTime(
-        safeVolume,
-        now
-      );
-
+      gain.gain.setValueAtTime(safeVolume, now);
       gain.gain.exponentialRampToValueAtTime(
         0.001,
         now + safeDuration
@@ -440,39 +501,21 @@ export default class AudioManager {
       oscillator.start(now);
       oscillator.stop(now + safeDuration);
 
-      oscillator.addEventListener(
-        "ended",
-        () => {
-          oscillator.disconnect();
-          gain.disconnect();
-        },
-        { once: true }
-      );
-
+      oscillator.addEventListener("ended", () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      }, { once: true });
     } catch (error) {
-      console.warn(
-        "CS FIRE: Sound effect failed.",
-        error
-      );
+      console.warn("CS FIRE: Synth sound failed:", error);
     }
   }
 
-  // ==========================================
-  // ENEMY DISTANCE AMBIENCE
-  // ==========================================
-
   updateAmbient(distance) {
-    if (
-      !this.context ||
-      !this.droneOsc ||
-      !this.ambientGain
-    ) {
+    if (!this.context || !this.droneOsc || !this.ambientGain) {
       return;
     }
 
-    const nearest = Number.isFinite(distance)
-      ? distance
-      : 50;
+    const nearest = Number.isFinite(distance) ? distance : 50;
 
     const danger = Math.max(
       0,
@@ -488,17 +531,11 @@ export default class AudioManager {
     );
 
     this.ambientGain.gain.setTargetAtTime(
-      this.effectsOn
-        ? 0.025 + danger * 0.035
-        : 0,
+      this.effectsOn ? 0.025 + danger * 0.035 : 0,
       now,
       0.12
     );
   }
-
-  // ==========================================
-  // ENEMY AUDIO
-  // ==========================================
 
   updateEnemySounds(controller) {
     if (!controller || !controller.view) return;
@@ -524,11 +561,8 @@ export default class AudioManager {
       }
 
       const distance = Math.hypot(
-        controller.player.x -
-          enemy.group.position.x,
-
-        controller.player.z -
-          enemy.group.position.z
+        controller.player.x - enemy.group.position.x,
+        controller.player.z - enemy.group.position.z
       );
 
       const volume = Math.max(
@@ -548,10 +582,6 @@ export default class AudioManager {
     });
   }
 
-  // ==========================================
-  // GAMEPLAY EFFECTS TOGGLE
-  // ==========================================
-
   setEffectsEnabled(enabled) {
     this.effectsOn = Boolean(enabled);
 
@@ -570,10 +600,6 @@ export default class AudioManager {
       }
     }
   }
-
-  // ==========================================
-  // CLEANUP
-  // ==========================================
 
   destroy() {
     this.pauseAllMusic();
@@ -608,6 +634,7 @@ export default class AudioManager {
       this.context = null;
     }
 
+    this.sfxBuffers.clear();
     this.masterGain = null;
     this.ambientGain = null;
     this.initialized = false;
