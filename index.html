@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,6 +33,25 @@
 </head>
 
 <body>
+
+  <!-- ==========================================
+       CS FIRE CINEMATIC STARTUP INTRO
+  =========================================== -->
+  <div id="csfire-intro" aria-label="CS FIRE startup">
+    <div class="intro-content">
+      <div class="intro-developer" id="introDeveloper">
+      </div>
+
+      <div class="intro-title" id="introTitle">
+        <span>CS FIRE</span>
+      </div>
+
+      <div class="intro-subtitle" id="introSubtitle">
+        CICI PROJECT
+      </div>
+    </div>
+  </div>
+
   <div id="game-container">
     <div id="game"></div>
   </div>
@@ -498,6 +518,9 @@
     aria-live="polite"
   ></div>
 
+  <!-- ==========================================
+       ABOUT BUTTON LOGIC
+  =========================================== -->
   <script>
     (() => {
       const aboutButton =
@@ -523,9 +546,123 @@
     })();
   </script>
 
+  <!-- ==========================================
+       MAIN GAME MODULE
+  =========================================== -->
   <script
     type="module"
     src="./js/main.js"
   ></script>
+
+  <!-- ==========================================
+       CINEMATIC INTRO CONTROLLER
+  =========================================== -->
+  <script>
+    (() => {
+      const intro =
+        document.getElementById("csfire-intro");
+
+      const developer =
+        document.getElementById("introDeveloper");
+
+      const startButton =
+        document.getElementById("start");
+
+      if (!intro || !developer) return;
+
+      const credit =
+        "DEVELOPED BY PRINCE CRISTOPHER RAFON";
+
+      let letterIndex = 0;
+
+      Array.from(credit).forEach(character => {
+        const letter = document.createElement("span");
+
+        letter.className = "intro-letter";
+
+        letter.style.setProperty(
+          "--letter-index",
+          letterIndex
+        );
+
+        if (character === " ") {
+          letter.classList.add("intro-space");
+          letter.textContent = "\u00A0";
+        } else {
+          letter.textContent = character;
+        }
+
+        developer.appendChild(letter);
+        letterIndex++;
+      });
+
+      const lastLetter =
+        developer.querySelector(".intro-letter:last-child");
+
+      let animationFinished = false;
+      let appReady = false;
+      let introClosed = false;
+
+      function closeIntro() {
+        if (
+          introClosed ||
+          !animationFinished ||
+          !appReady
+        ) {
+          return;
+        }
+
+        introClosed = true;
+
+        window.setTimeout(() => {
+          intro.classList.add("intro-leaving");
+
+          window.setTimeout(() => {
+            intro.remove();
+          }, 900);
+        }, 900);
+      }
+
+      function checkAppReady() {
+        if (!startButton) {
+          appReady = true;
+          closeIntro();
+          return;
+        }
+
+        if (!startButton.disabled) {
+          appReady = true;
+          closeIntro();
+          return;
+        }
+
+        window.setTimeout(checkAppReady, 200);
+      }
+
+      if (lastLetter) {
+        lastLetter.addEventListener(
+          "animationend",
+          event => {
+            if (
+              event.animationName !==
+              "introLetterReveal"
+            ) {
+              return;
+            }
+
+            animationFinished = true;
+            closeIntro();
+          },
+          { once: true }
+        );
+      } else {
+        animationFinished = true;
+      }
+
+      checkAppReady();
+    })();
+  </script>
+
 </body>
   </html>
+  
