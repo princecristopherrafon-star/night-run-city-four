@@ -1,3 +1,4 @@
+
 async function initializeCSFire() {
   const startButton = document.getElementById("start");
 
@@ -10,6 +11,7 @@ async function initializeCSFire() {
   let isShuttingDown = false;
   let simulationFaulted = false;
 
+  // Lobby preview resources.
   let previewScene = null;
   let previewCamera = null;
   let previewRenderer = null;
@@ -19,8 +21,7 @@ async function initializeCSFire() {
   let previewResizeHandler = null;
   let previewElapsed = 0;
 
-  let selectedCharacterIndex = 0;
-  let selectedMode = "endless";
+  const CHARACTER_STORAGE_KEY = "csfire.characterIndex";
 
   const characterDescriptions = [
     "LONG RANGE SPECIALIST",
@@ -60,13 +61,55 @@ async function initializeCSFire() {
     document.querySelectorAll(".mode-button[data-mode]")
   );
 
+  let selectedCharacterIndex = 0;
+  let selectedMode = "endless";
+
+  function loadSavedCharacter() {
+    try {
+      const saved = Number(
+        localStorage.getItem(CHARACTER_STORAGE_KEY)
+      );
+
+      if (
+        Number.isInteger(saved) &&
+        saved >= 0 &&
+        saved < 4
+      ) {
+        return saved;
+      }
+    } catch (error) {
+      console.warn(
+        "CS FIRE: Character preference could not be read.",
+        error
+      );
+    }
+
+    return 0;
+  }
+
+  function saveSelectedCharacter() {
+    try {
+      localStorage.setItem(
+        CHARACTER_STORAGE_KEY,
+        String(selectedCharacterIndex)
+      );
+    } catch (error) {
+      console.warn(
+        "CS FIRE: Character preference could not be saved.",
+        error
+      );
+    }
+  }
+
   function updateCharacterLabels(PLAYER_MODELS) {
-    const character = PLAYER_MODELS[selectedCharacterIndex];
+    const character =
+      PLAYER_MODELS[selectedCharacterIndex];
 
     if (!character) return;
 
     if (characterNameElement) {
-      characterNameElement.textContent = character.name;
+      characterNameElement.textContent =
+        character.name;
     }
 
     if (characterDescriptionElement) {
@@ -108,7 +151,11 @@ async function initializeCSFire() {
     previewCamera.aspect = width / height;
     previewCamera.updateProjectionMatrix();
 
-    previewRenderer.setSize(width, height, false);
+    previewRenderer.setSize(
+      width,
+      height,
+      false
+    );
   }
 
   function destroyLobbyPreview() {
@@ -138,7 +185,10 @@ async function initializeCSFire() {
     if (previewRenderer) {
       previewRenderer.dispose();
 
-      previewRenderer.domElement.remove();
+      if (previewRenderer.domElement.parentNode) {
+        previewRenderer.domElement.remove();
+      }
+
       previewRenderer = null;
     }
 
@@ -147,11 +197,51 @@ async function initializeCSFire() {
     previewPlayer = null;
   }
 
-  function createLobbyPreview(THREE, PlayerAvatar) {
+  function showPreviewLoading(show) {
+    if (!previewLoading) return;
+
+    previewLoading.style.display =
+      show ? "flex" : "none";
+  }
+
+  function createPreviewAvatar(
+    THREE,
+    PlayerAvatar,
+    characterIndex
+  ) {
+    if (!previewScene || !previewPlayer) {
+      return;
+    }
+
+    if (previewAvatar) {
+      previewAvatar.dispose();
+      previewAvatar = null;
+    }
+
+    previewAvatar = new PlayerAvatar(
+      THREE,
+      previewScene,
+      previewPlayer
+    );
+
+    // PlayerAvatar loads Ghillie by default in its constructor.
+    // Only request another model when a different operator is selected.
+    if (characterIndex !== 0) {
+      previewAvatar.setCharacter(characterIndex);
+    }
+
+    showPreviewLoading(true);
+  }
+
+  function createLobbyPreview(
+    THREE,
+    PlayerAvatar
+  ) {
     if (!previewContainer) {
       console.warn(
         "CS FIRE: Character preview container not found."
       );
+
       return;
     }
 
@@ -165,8 +255,17 @@ async function initializeCSFire() {
         40
       );
 
-      previewCamera.position.set(0, 1.55, 6.8);
-      previewCamera.lookAt(0, 1.32, 0);
+      previewCamera.position.set(
+        0,
+        1.55,
+        6.8
+      );
+
+      previewCamera.lookAt(
+        0,
+        1.32,
+        0
+      );
 
       previewRenderer = new THREE.WebGLRenderer({
         alpha: true,
@@ -177,7 +276,10 @@ async function initializeCSFire() {
       });
 
       previewRenderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, 1.25)
+        Math.min(
+          window.devicePixelRatio || 1,
+          1.25
+        )
       );
 
       previewRenderer.outputColorSpace =
@@ -188,12 +290,22 @@ async function initializeCSFire() {
 
       previewRenderer.toneMappingExposure = 1.12;
 
-      previewRenderer.setClearColor(0x000000, 0);
+      previewRenderer.setClearColor(
+        0x000000,
+        0
+      );
 
-      previewRenderer.domElement.style.display = "block";
-      previewRenderer.domElement.style.width = "100%";
-      previewRenderer.domElement.style.height = "100%";
-      previewRenderer.domElement.style.pointerEvents = "none";
+      previewRenderer.domElement.style.display =
+        "block";
+
+      previewRenderer.domElement.style.width =
+        "100%";
+
+      previewRenderer.domElement.style.height =
+        "100%";
+
+      previewRenderer.domElement.style.pointerEvents =
+        "none";
 
       previewContainer.appendChild(
         previewRenderer.domElement
@@ -212,7 +324,12 @@ async function initializeCSFire() {
         2.7
       );
 
-      keyLight.position.set(-3.5, 6, 4);
+      keyLight.position.set(
+        -3.5,
+        6,
+        4
+      );
+
       previewScene.add(keyLight);
 
       const rimLight = new THREE.DirectionalLight(
@@ -220,7 +337,12 @@ async function initializeCSFire() {
         2.0
       );
 
-      rimLight.position.set(4, 3, -4);
+      rimLight.position.set(
+        4,
+        3,
+        -4
+      );
+
       previewScene.add(rimLight);
 
       previewFloor = new THREE.Mesh(
@@ -252,13 +374,9 @@ async function initializeCSFire() {
         jumpActive: false
       };
 
-      previewAvatar = new PlayerAvatar(
+      createPreviewAvatar(
         THREE,
-        previewScene,
-        previewPlayer
-      );
-
-      previewAvatar.setCharacter(
+        PlayerAvatar,
         selectedCharacterIndex
       );
 
@@ -272,10 +390,6 @@ async function initializeCSFire() {
       );
 
       resizeLobbyPreview();
-
-      if (previewLoading) {
-        previewLoading.style.display = "flex";
-      }
 
       console.info(
         "CS FIRE: 3D lobby preview initialized."
@@ -294,6 +408,7 @@ async function initializeCSFire() {
   function changeLobbyCharacter(
     direction,
     PLAYER_MODELS,
+    THREE,
     PlayerAvatar
   ) {
     if (!PLAYER_MODELS.length) return;
@@ -305,33 +420,20 @@ async function initializeCSFire() {
         PLAYER_MODELS.length
       ) % PLAYER_MODELS.length;
 
+    // Keep the gameplay character synchronized.
     if (view) {
       view.playerCharacterIndex =
         selectedCharacterIndex;
     }
 
     updateCharacterLabels(PLAYER_MODELS);
+    saveSelectedCharacter();
 
-    if (previewAvatar) {
-      previewAvatar.dispose();
-      previewAvatar = null;
-    }
-
-    if (previewScene && previewPlayer) {
-      previewAvatar = new PlayerAvatar(
-        view.THREE,
-        previewScene,
-        previewPlayer
-      );
-
-      previewAvatar.setCharacter(
-        selectedCharacterIndex
-      );
-    }
-
-    if (previewLoading) {
-      previewLoading.style.display = "flex";
-    }
+    createPreviewAvatar(
+      THREE,
+      PlayerAvatar,
+      selectedCharacterIndex
+    );
   }
 
   function renderLobbyPreview(dt) {
@@ -345,19 +447,21 @@ async function initializeCSFire() {
       return;
     }
 
-    previewElapsed += dt;
+    const safeDelta = Math.max(
+      0,
+      Math.min(Number(dt) || 0, 0.05)
+    );
 
-    // Slow operator turntable rotation.
+    previewElapsed += safeDelta;
+
+    // Smooth turntable rotation.
     previewPlayer.yaw =
       -Math.PI + previewElapsed * 0.22;
 
-    previewAvatar.update(dt);
+    previewAvatar.update(safeDelta);
 
-    if (
-      previewAvatar.model &&
-      previewLoading
-    ) {
-      previewLoading.style.display = "none";
+    if (previewAvatar.model) {
+      showPreviewLoading(false);
     }
 
     previewRenderer.render(
@@ -371,8 +475,14 @@ async function initializeCSFire() {
 
     if (startButton) {
       startButton.disabled = true;
-      startButton.textContent = "INITIALIZING...";
+
+      startButton.textContent =
+        "INITIALIZING...";
     }
+
+    // ==========================================
+    // LOAD THREE.JS AND GAME MODULES
+    // ==========================================
 
     const THREE = await import(
       "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
@@ -399,6 +509,16 @@ async function initializeCSFire() {
       import("./models/PlayerAvatar.js")
     ]);
 
+    if (!PLAYER_MODELS?.length) {
+      throw new Error(
+        "No player character models were found."
+      );
+    }
+
+    // ==========================================
+    // CREATE GAME SYSTEMS
+    // ==========================================
+
     const player = new Player();
     const score = new Score();
     const saveDAO = new SaveDAO();
@@ -407,9 +527,18 @@ async function initializeCSFire() {
 
     view = new GameView(THREE);
 
-    // Ghillie Sniper is the default selected operator.
-    selectedCharacterIndex = 0;
-    view.playerCharacterIndex = selectedCharacterIndex;
+    selectedCharacterIndex =
+      loadSavedCharacter();
+
+    // Ghillie Sniper is the fallback default.
+    if (
+      !PLAYER_MODELS[selectedCharacterIndex]
+    ) {
+      selectedCharacterIndex = 0;
+    }
+
+    view.playerCharacterIndex =
+      selectedCharacterIndex;
 
     view.selectedMode = selectedMode;
 
@@ -427,19 +556,23 @@ async function initializeCSFire() {
     clock = new THREE.Clock();
     controller.setClock(clock);
 
-    // Initialize the actual battlefield behind the lobby.
+    // Prepare the actual game world behind the lobby.
+    // This does not start gameplay.
     view.init();
 
     controller.setReady(true);
     controller.bind();
 
     // ==========================================
-    // LOBBY CHARACTER PREVIEW
+    // CHARACTER SELECTOR
     // ==========================================
 
     updateCharacterLabels(PLAYER_MODELS);
 
-    createLobbyPreview(THREE, PlayerAvatar);
+    createLobbyPreview(
+      THREE,
+      PlayerAvatar
+    );
 
     if (previousCharacterButton) {
       previousCharacterButton.addEventListener(
@@ -448,6 +581,7 @@ async function initializeCSFire() {
           changeLobbyCharacter(
             -1,
             PLAYER_MODELS,
+            THREE,
             PlayerAvatar
           );
         }
@@ -461,6 +595,7 @@ async function initializeCSFire() {
           changeLobbyCharacter(
             1,
             PLAYER_MODELS,
+            THREE,
             PlayerAvatar
           );
         }
@@ -468,7 +603,7 @@ async function initializeCSFire() {
     }
 
     // ==========================================
-    // MODE SELECTION
+    // MODE SELECTOR
     // ==========================================
 
     for (const button of modeButtons) {
@@ -477,6 +612,8 @@ async function initializeCSFire() {
 
         const mode = button.dataset.mode;
 
+        // Only modes implemented by the current
+        // GameController are allowed to launch.
         if (mode !== "endless") {
           return;
         }
@@ -488,7 +625,10 @@ async function initializeCSFire() {
           const active =
             item.dataset.mode === selectedMode;
 
-          item.classList.toggle("selected", active);
+          item.classList.toggle(
+            "selected",
+            active
+          );
 
           item.setAttribute(
             "aria-pressed",
@@ -503,19 +643,34 @@ async function initializeCSFire() {
       });
     }
 
-    // Keep the chosen operator for the real game.
+    // ==========================================
+    // START BUTTON POST-START HANDLER
+    // ==========================================
+
+    // GameController.bind() already connects the
+    // Start button to controller.start().
+    // This listener runs after that start handler.
     if (startButton) {
       startButton.addEventListener("click", () => {
-        if (!controller.playing) return;
+        if (!controller.playing) {
+          return;
+        }
 
+        // Apply the selected operator before future resets.
         view.playerCharacterIndex =
           selectedCharacterIndex;
 
+        saveSelectedCharacter();
+
+        // Release preview GPU resources once gameplay begins.
         destroyLobbyPreview();
       });
     }
 
-    // Register service worker.
+    // ==========================================
+    // SERVICE WORKER
+    // ==========================================
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("./sw.js")
@@ -547,11 +702,14 @@ async function initializeCSFire() {
     function animate() {
       if (isShuttingDown) return;
 
-      animationFrameId = requestAnimationFrame(animate);
+      animationFrameId =
+        requestAnimationFrame(animate);
 
       if (document.hidden) {
         accumulator = 0;
+
         clock.getDelta();
+
         return;
       }
 
@@ -590,6 +748,7 @@ async function initializeCSFire() {
             accumulator -= FIXED_STEP;
             steps++;
           }
+
         } else {
           accumulator = 0;
         }
@@ -663,6 +822,7 @@ async function initializeCSFire() {
 
     if (startButton) {
       startButton.disabled = false;
+
       startButton.innerHTML =
         '<span class="start-button-copy"><small>DEPLOY OPERATOR</small><strong>START GAME</strong></span><span class="start-button-arrow">➜</span>';
     }
@@ -679,6 +839,7 @@ async function initializeCSFire() {
       audioManager?.destroy();
       view?.dispose?.();
       clock?.stop();
+
     } catch (cleanupError) {
       console.warn(
         "CS FIRE startup cleanup warning:",
@@ -701,9 +862,11 @@ async function initializeCSFire() {
     }
 
     alert(
-      "CS FIRE STARTUP ERROR:\n\n" + message
+      "CS FIRE STARTUP ERROR:\n\n" +
+      message
     );
   }
 }
 
 initializeCSFire();
+      
