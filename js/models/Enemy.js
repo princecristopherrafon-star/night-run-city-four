@@ -92,6 +92,19 @@ export default class Enemy {
     this._deathTimer = 0;
     this._attackCooldown = 0;
 
+    if (!this.scene.userData.csFireSquad) {
+      this.scene.userData.csFireSquad = {
+        members: [],
+        alertUntil: 0,
+        forceAlert: false,
+        lastKnownX: 0,
+        lastKnownZ: 0
+      };
+    }
+
+    this.squad = this.scene.userData.csFireSquad;
+    this.squad.members.push(this);
+
     this.group = new THREE.Group();
 
     this.group.userData = {
@@ -140,8 +153,8 @@ export default class Enemy {
 
         if (image?.width && image?.height && this.picture) {
           const aspect = image.width / image.height;
-          const height = 3.2;
-          const width = Math.max(1.2, Math.min(3.2, height * aspect));
+          const height = 1.8;
+          const width = Math.max(0.55, Math.min(1.8, height * aspect));
 
           this.picture.scale.set(width, height, 1);
         }
@@ -165,7 +178,7 @@ export default class Enemy {
 
     this.picture = new this.THREE.Sprite(material);
     this.picture.center.set(0.5, 0);
-    this.picture.scale.set(2.4, 3.2, 1);
+    this.picture.scale.set(1.35, 1.8, 1);
     this.picture.position.set(0, 0, 0);
     this.picture.renderOrder = 2;
 
@@ -226,7 +239,7 @@ export default class Enemy {
       box.getCenter(center);
 
       if (size.y > 0.001) {
-        const targetHeight = 2.7;
+        const targetHeight = 1.8;
         const scale = targetHeight / size.y;
         model.scale.setScalar(scale);
       }
@@ -455,6 +468,15 @@ export default class Enemy {
     data.hitShake = 0;
     data.hitShakeTime = 0;
     data.moving = false;
+    data.scanBaseYaw = rand(-Math.PI, Math.PI);
+    data.tacticalDecisionAt = 0;
+    data.scatterAngle = (Math.abs(index) % 4) * (Math.PI * 0.5);
+    data.searchUntil = 0;
+
+    if (index === 0 && this.squad) {
+      this.squad.alertUntil = 0;
+      this.squad.forceAlert = false;
+    }
 
     this._hitTimer = 0;
     this._deathTimer = 0;
@@ -477,8 +499,8 @@ export default class Enemy {
       this.currentActionName = "";
       this.playAnimation("idle", 0.1);
     }
-  }
-
+      }
+    
   // ==========================================
   // ROAM TARGET
   // ==========================================
@@ -600,50 +622,100 @@ export default class Enemy {
 
     this._distance = distance;
 
-    let targetX;
-    let targetZ;
-    let speed;
+    let targetX = position.x;
+    let targetZ = position.z;
+    let speed = 0;
 
     const isSniper = this.role === "sniper";
     const isRusher = this.role === "rusher";
+    const seesPlayer = distanceSquared <= 38 * 38;
 
-    // Sniper tries to maintain distance instead of rushing the player.
-    if (isSniper && distanceSquared < 30 * 30) {
-      data.mode = "sniper";
+    // A nearby sighting alerts the whole squad.
+    if (seesPlayer) {
+      this.squad.lastKnownX = player.x;
+      this.squad.lastKnownZ = player.z;
+      this.squad.alertUntil = time + 8;
+    }
 
+    if (this.squad.forceAlert) {
+      this.squad.lastKnownX = this.squad.forceAlertX;
+      this.squad.lastKnownZ = this.squad.forceAlertZ;
+      this.squad.alertUntil = time + 8;
+      this.squad.forceAlert = false;
+    }
+
+    const squadAlert = this.squad.alertUntil > time;
+
+    if (seesPlayer && squadAlert) {
       data.lastKnownX = player.x;
       data.lastKnownZ = player.z;
 
-      const desiredDistance = 23;
-      const awayX = position.x - player.x;
-      const awayZ = position.z - player.z;
-      const awayLength = Math.max(0.001, Math.hypot(awayX, awayZ));
+      // Assign different tactical lanes so the squad spreads out.
+      const baseAngle = Math.atan2(
+        position.x - player.x,
+        position.z - player.z
+      );
 
-      if (distance < desiredDistance - 3) {
-        targetX = position.x + (awayX / awayLength) * 12;
-        targetZ = position.z + (awayZ / awayLength) * 12;
-        speed = 2.2 * data.speed;
+      const roleOffset = {
+        rusher: 0,
+        commando: 1.25,
+        blackops: -1.25,
+        sniper: 0
+      };
+
+      const roleRadius = {
+        rusher: 3.2,
+        commando: 8.5,
+        blackops: 8.5,
+        sniper: 19
+      };
+
+      const angle = baseAngle +
+        (roleOffset[this.role] || 0) +
+        data.scatterAngle * 0.12;
+
+      const radius = roleRadius[this.role] || 8;
+      targetX = player.x + Math.sin(angle) * radius;
+      targetZ = player.z + Math.cos(angle) * radius;
+
+      if (isSniper) {
+        data.mode = "sniper";
+        speed = distance < 15 ? 2.4 * data.speed : 0.9 * data.speed;
+      } else if (isRusher) {
+        data.mode = "chase";
+        const prediction = Math.min(0.35, distance / 24);
+        targetX = player.x +
+          (player.velocity?.x || 0) * prediction +
+          Math.sin(angle) * radius;
+        targetZ = player.z +
+          (player.velocity?.z || 0) * prediction +
+          Math.cos(angle) * radius;
+        speed = (Number(enemySpeed) || 3) * data.speed * 1.12;
       } else {
-        targetX = position.x;
-        targetZ = position.z;
-        speed = 0;
+        data.mode = "flank";
+        speed = 3.1 * data.speed;
       }
 
-    } else if (distanceSquared < 38 * 38) {
-      data.mode = "chase";
+      data.tacticalDecisionAt = time + rand(1.1, 1.8);
 
-      data.lastKnownX = player.x;
-      data.lastKnownZ = player.z;
+    } else if (squadAlert) {
+      // Search the last known area after losing sight of the player.
+      data.mode = "search";
+      data.lastKnownX = this.squad.lastKnownX;
+      data.lastKnownZ = this.squad.lastKnownZ;
 
-      const prediction = Math.min(0.45, distance / 20);
+      if (time >= data.tacticalDecisionAt) {
+        const searchAngle = data.scatterAngle + rand(-0.9, 0.9);
+        const searchRadius = rand(3, 8);
 
-      targetX = player.x + (player.velocity?.x || 0) * prediction;
-      targetZ = player.z + (player.velocity?.z || 0) * prediction;
+        data.targetX = data.lastKnownX + Math.sin(searchAngle) * searchRadius;
+        data.targetZ = data.lastKnownZ + Math.cos(searchAngle) * searchRadius;
+        data.tacticalDecisionAt = time + rand(1.4, 2.4);
+      }
 
-      const roleMultiplier = isRusher ? 1.3 :
-        this.role === "blackops" ? 1.08 : 1;
-
-      speed = (Number(enemySpeed) || 3) * data.speed * roleMultiplier;
+      targetX = data.targetX;
+      targetZ = data.targetZ;
+      speed = 2.2 * data.speed;
 
     } else {
       data.mode = "roam";
@@ -654,8 +726,7 @@ export default class Enemy {
 
       targetX = data.targetX;
       targetZ = data.targetZ;
-
-      speed = time < data.pauseUntil ? 0 : 1.5 * data.speed;
+      speed = time < data.pauseUntil ? 0 : 1.35 * data.speed;
 
       const roamDX = targetX - position.x;
       const roamDZ = targetZ - position.z;
@@ -709,6 +780,32 @@ export default class Enemy {
         }
       }
 
+      // Separate nearby teammates to avoid a single overlapping cluster.
+      let separationX = 0;
+      let separationZ = 0;
+
+      for (const teammate of this.squad.members) {
+        if (!teammate || teammate === this ||
+            !teammate.active || !teammate.group?.visible) continue;
+
+        const tx = position.x - teammate.group.position.x;
+        const tz = position.z - teammate.group.position.z;
+        const separationSquared = tx * tx + tz * tz;
+
+        if (separationSquared > 0.001 && separationSquared < 2.8 * 2.8) {
+          const inverseDistance = 1 / Math.sqrt(separationSquared);
+          separationX += tx * inverseDistance;
+          separationZ += tz * inverseDistance;
+        }
+      }
+
+      directionX += separationX * 0.85;
+      directionZ += separationZ * 0.85;
+
+      const directionLength = Math.hypot(directionX, directionZ) || 1;
+      directionX /= directionLength;
+      directionZ /= directionLength;
+
       const safe = this.getSafeDirection(
         directionX,
         directionZ,
@@ -728,14 +825,27 @@ export default class Enemy {
     position.z = this.THREE.MathUtils.clamp(position.z, -72, 72);
     position.y = 0;
 
-    // Face the movement target, except when the sniper is holding position.
-    if (distance > 0.1 && (!isSniper || data.moving)) {
+    // Face combat movement, or slowly scan the area while patrolling.
+    if (data.moving || squadAlert) {
       const faceX = data.moving ? targetX - position.x : dx;
       const faceZ = data.moving ? targetZ - position.z : dz;
 
       if (Math.abs(faceX) + Math.abs(faceZ) > 0.001) {
-        enemy.rotation.y = Math.atan2(faceX, faceZ);
+        const desiredYaw = Math.atan2(faceX, faceZ);
+        const yawDelta = Math.atan2(
+          Math.sin(desiredYaw - enemy.rotation.y),
+          Math.cos(desiredYaw - enemy.rotation.y)
+        );
+        enemy.rotation.y += yawDelta * (1 - Math.exp(-7 * dt));
       }
+    } else {
+      const scanYaw = data.scanBaseYaw +
+        Math.sin(time * 0.85 + data.phase) * 0.62;
+      const yawDelta = Math.atan2(
+        Math.sin(scanYaw - enemy.rotation.y),
+        Math.cos(scanYaw - enemy.rotation.y)
+      );
+      enemy.rotation.y += yawDelta * (1 - Math.exp(-2.8 * dt));
     }
 
     if (this.model && this.mixer) {
@@ -788,6 +898,11 @@ export default class Enemy {
     data.hitFlash = 0.35;
     data.hitShake = Math.min(0.16, 0.08 * power);
     data.hitShakeTime = 0.18;
+
+    // A damaged enemy alerts the squad to its current area.
+    this.squad.forceAlert = true;
+    this.squad.forceAlertX = this.group.position.x;
+    this.squad.forceAlertZ = this.group.position.z;
 
     this._hitTimer = 0.35;
 
@@ -863,6 +978,13 @@ export default class Enemy {
 
     this.scene.remove(this.group);
     this._nearbyBounds.length = 0;
+
+    if (this.squad?.members) {
+      const memberIndex = this.squad.members.indexOf(this);
+      if (memberIndex >= 0) {
+        this.squad.members.splice(memberIndex, 1);
+      }
+    }
   }
-}
-  
+                   }
+        
