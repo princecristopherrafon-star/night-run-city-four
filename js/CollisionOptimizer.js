@@ -251,6 +251,106 @@ function patchEnemyUpdates() {
   };
 }
 
+function installAdaptiveResolution(view) {
+  if (
+    !view ||
+    view.__csFireAdaptiveResolutionInstalled ||
+    typeof view.render !== "function"
+  ) {
+    return;
+  }
+
+  const originalRender = view.render;
+
+  let sampleFrames = 0;
+  let deltaTotal = 0;
+  let renderScale = 1;
+
+  const minimumScale = 0.7;
+  const maximumScale = 1;
+
+  view.render = function (...args) {
+    const result = originalRender.apply(this, args);
+
+    const delta = Number(this.frameDelta);
+
+    if (Number.isFinite(delta) && delta > 0) {
+      sampleFrames++;
+      deltaTotal += Math.min(delta, 0.05);
+    }
+
+    if (sampleFrames >= 60) {
+      const averageDelta =
+        deltaTotal / sampleFrames;
+
+      let nextScale = renderScale;
+
+      // Reduce GPU pixel workload below 48 FPS.
+      if (averageDelta > 1 / 48) {
+        nextScale = Math.max(
+          minimumScale,
+          renderScale - 0.1
+        );
+      }
+
+      // Restore quality only after stable performance.
+      else if (averageDelta < 1 / 58) {
+        nextScale = Math.min(
+          maximumScale,
+          renderScale + 0.05
+        );
+      }
+
+      if (
+        Math.abs(nextScale - renderScale) > 0.001 &&
+        this.renderer
+      ) {
+        renderScale = Number(
+          nextScale.toFixed(2)
+        );
+
+        const deviceRatio =
+          typeof window !== "undefined"
+            ? window.devicePixelRatio || 1
+            : 1;
+
+        const appliedRatio = Math.min(
+          deviceRatio,
+          renderScale
+        );
+
+        this.renderer.setPixelRatio(appliedRatio);
+
+        console.info(
+          "CS FIRE: Adaptive render quality",
+          {
+            averageFPS: Number(
+              (1 / Math.max(averageDelta, 0.001)).toFixed(1)
+            ),
+            renderScale,
+            pixelRatio: appliedRatio
+          }
+        );
+      }
+
+      sampleFrames = 0;
+      deltaTotal = 0;
+    }
+
+    return result;
+  };
+
+  Object.defineProperty(
+    view,
+    "__csFireAdaptiveResolutionInstalled",
+    { value: true }
+  );
+
+  console.info(
+    "CS FIRE: Adaptive render resolution enabled"
+  );
+}
+
 export function installCollisionOptimization(
   controller,
   view
@@ -270,6 +370,7 @@ export function installCollisionOptimization(
   rebuildSpatialGrid(state, view);
   patchEnemyUpdates();
   attachEnemyGrid(state, view);
+  installAdaptiveResolution(view);
 
   controller._csFireSpatialState = state;
   controller._csFireCollisionScratch = [];
@@ -365,4 +466,5 @@ export function installCollisionOptimization(
   );
 
   return true;
-        }
+    }
+          
