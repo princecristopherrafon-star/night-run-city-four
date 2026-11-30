@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cs-fire-v5";
+const CACHE_NAME = "cs-fire-v6";
 
 const CORE_FILES = [
   "./",
