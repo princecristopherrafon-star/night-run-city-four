@@ -1,286 +1,328 @@
 
-export default class Player {
-  constructor() {
-    this.reset();
+const PLAYER_MODELS = [
+  {
+    name: "GHILLIE SNIPER",
+    file: "./js/models/GhillieSniper.glb"
+  },
+  {
+    name: "ASSAULT TEAM LEADER",
+    file: "./js/models/AssaultTeamLeader.glb"
+  },
+  {
+    name: "CONVICT COMMANDO",
+    file: "./js/models/ConvictCommando.glb"
+  },
+  {
+    name: "BLACK OPS OPERATOR",
+    file: "./js/models/BlackOpsOperator.glb"
+  }
+];
+
+export default class PlayerAvatar {
+  constructor(THREE, scene) {
+    this.THREE = THREE;
+    this.scene = scene;
+
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    this.model = null;
+    this.mixer = null;
+    this.actions = {};
+    this.currentAction = null;
+    this.currentActionName = "";
+
+    this.selectedIndex = 0;
+    this.loadToken = 0;
+    this.disposed = false;
+
+    this.moving = false;
+    this.running = false;
+    this.airborne = false;
+
+    this.loadCharacter(0);
   }
 
-  reset() {
-    this.x = 0;
-    this.z = 8;
-    this.y = 1.7;
+  getCharacters() {
+    return PLAYER_MODELS.map(character => ({
+      name: character.name,
+      file: character.file
+    }));
+  }
 
-    this.groundY = 0;
-    this.velocityY = 0;
+  getSelectedCharacter() {
+    return PLAYER_MODELS[this.selectedIndex];
+  }
 
-    this.velocity = {
-      x: 0,
-      z: 0
+  async loadCharacter(index = 0) {
+    if (this.disposed) return;
+
+    const safeIndex =
+      (index + PLAYER_MODELS.length) %
+      PLAYER_MODELS.length;
+
+    const token = ++this.loadToken;
+    const character = PLAYER_MODELS[safeIndex];
+
+    this.selectedIndex = safeIndex;
+
+    try {
+      const { GLTFLoader } = await import(
+        "three/addons/loaders/GLTFLoader.js"
+      );
+
+      if (
+        this.disposed ||
+        token !== this.loadToken
+      ) {
+        return;
+      }
+
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(
+        character.file
+      );
+
+      if (
+        this.disposed ||
+        token !== this.loadToken
+      ) {
+        return;
+      }
+
+      const model = gltf.scene;
+
+      model.traverse(child => {
+        if (!child.isMesh) return;
+
+        child.castShadow = false;
+        child.receiveShadow = false;
+
+        if (child.material) {
+          const materials = Array.isArray(
+            child.material
+          )
+            ? child.material
+            : [child.material];
+
+          for (const material of materials) {
+            material.side = this.THREE.FrontSide;
+          }
+        }
+      });
+
+      model.updateMatrixWorld(true);
+
+      const bounds = new this.THREE.Box3()
+        .setFromObject(model);
+
+      const size = new this.THREE.Vector3();
+
+      bounds.getSize(size);
+
+      if (size.y > 0.001) {
+        const scale = 2.7 / size.y;
+        model.scale.setScalar(scale);
+      }
+
+      model.updateMatrixWorld(true);
+
+      const normalizedBounds =
+        new this.THREE.Box3()
+          .setFromObject(model);
+
+      const center =
+        new this.THREE.Vector3();
+
+      normalizedBounds.getCenter(center);
+
+      model.position.x -= center.x;
+      model.position.z -= center.z;
+      model.position.y -= normalizedBounds.min.y;
+
+      this.removeCurrentModel();
+
+      this.model = model;
+      this.group.add(model);
+
+      this.mixer = null;
+      this.actions = {};
+      this.currentAction = null;
+      this.currentActionName = "";
+
+      if (gltf.animations?.length) {
+        this.mixer =
+          new this.THREE.AnimationMixer(model);
+
+        for (const clip of gltf.animations) {
+          const name = (
+            clip.name || "animation"
+          ).toLowerCase();
+
+          this.actions[name] =
+            this.mixer.clipAction(clip);
+        }
+
+        this.playAnimation("idle");
+      }
+
+      console.info(
+        "CS FIRE: Player character loaded",
+        character.name,
+        gltf.animations?.map(
+          clip => clip.name
+        ) || []
+      );
+
+    } catch (error) {
+      if (
+        this.disposed ||
+        token !== this.loadToken
+      ) {
+        return;
+      }
+
+      console.error(
+        "CS FIRE: Player model failed to load:",
+        character.file,
+        error
+      );
+    }
+  }
+
+  findAnimation(type) {
+    const keys = Object.keys(this.actions);
+
+    const aliases = {
+      idle: ["idle", "stand", "breath"],
+      walk: ["walk", "walking"],
+      run: ["run", "running", "sprint"],
+      jump: ["jump", "fall", "air"],
+      shoot: ["shoot", "fire", "attack"],
+      reload: ["reload"]
     };
 
-    this.yaw = 0;
-    this.pitch = 0;
+    const matches = aliases[type] || [type];
 
-    this.stamina = 100;
-    this.jumpActive = false;
+    for (const match of matches) {
+      const found = keys.find(key =>
+        key.includes(match)
+      );
 
-    this.walkTime = 0;
-    this.cameraBob = 0;
+      if (found) return this.actions[found];
+    }
+
+    return null;
   }
 
-  jump(playSound) {
-    const feet = this.y - 1.7;
+  playAnimation(type, fade = 0.18) {
+    if (!this.mixer) return false;
 
-    if (
-      feet > this.groundY + 0.06 ||
-      this.jumpActive
-    ) {
-      return false;
+    const action = this.findAnimation(type);
+
+    if (!action) return false;
+
+    if (this.currentAction === action) {
+      return true;
     }
 
-    this.velocityY = 7.3;
-    this.jumpActive = true;
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveWeight(1);
+    action.setEffectiveTimeScale(1);
+    action.fadeIn(fade);
+    action.play();
 
-    if (typeof playSound === "function") {
-      playSound(115, 0.13, 0.12);
+    if (this.currentAction) {
+      this.currentAction.fadeOut(fade);
     }
+
+    this.currentAction = action;
+    this.currentActionName = type;
 
     return true;
   }
 
-  update(
-    THREE,
-    dt,
-    joystick,
-    sprintHeld,
-    config = {},
-    getGroundHeight = null
-  ) {
-    dt = THREE.MathUtils.clamp(
-      Number(dt) || 0,
-      0,
-      0.05
+  update(player, dt) {
+    if (!player || this.disposed) return;
+
+    this.group.position.set(
+      player.x,
+      player.groundY || 0,
+      player.z
     );
 
-    const walkSpeed = Number(config.walkSpeed) || 10;
-    const sprintSpeed = Number(config.sprintSpeed) || 19;
+    this.group.rotation.y =
+      (player.yaw || 0) + Math.PI;
 
-    const inputX = joystick?.x || 0;
-    const inputY = joystick?.y || 0;
-
-    const inputLength = Math.hypot(
-      inputX,
-      inputY
+    const horizontalSpeed = Math.hypot(
+      player.velocity?.x || 0,
+      player.velocity?.z || 0
     );
 
-    const moving = inputLength > 0.08;
+    this.moving = horizontalSpeed > 0.35;
+    this.running = this.moving &&
+      horizontalSpeed > 11;
 
-    const sprinting =
-      Boolean(sprintHeld) &&
-      this.stamina > 0 &&
-      moving;
+    this.airborne = Boolean(
+      player.jumpActive
+    );
 
-    const speed = sprinting
-      ? sprintSpeed
-      : walkSpeed;
-
-    // ==========================================
-    // STAMINA
-    // ==========================================
-
-    if (sprinting) {
-      this.stamina = Math.max(
-        0,
-        this.stamina - 24 * dt
-      );
+    if (this.airborne) {
+      this.playAnimation("jump");
+    } else if (this.running) {
+      this.playAnimation("run");
+    } else if (this.moving) {
+      this.playAnimation("walk");
     } else {
-      this.stamina = Math.min(
-        100,
-        this.stamina + 13 * dt
-      );
+      this.playAnimation("idle");
     }
 
-    // ==========================================
-    // CAMERA-RELATIVE MOVEMENT
-    // ==========================================
-
-    const forwardX = -Math.sin(this.yaw);
-    const forwardZ = -Math.cos(this.yaw);
-
-    const rightX = Math.cos(this.yaw);
-    const rightZ = -Math.sin(this.yaw);
-
-    let desiredX =
-      forwardX * -inputY +
-      rightX * inputX;
-
-    let desiredZ =
-      forwardZ * -inputY +
-      rightZ * inputX;
-
-    const desiredLength = Math.hypot(
-      desiredX,
-      desiredZ
-    );
-
-    if (desiredLength > 1) {
-      desiredX /= desiredLength;
-      desiredZ /= desiredLength;
+    if (this.mixer) {
+      this.mixer.update(dt);
     }
-
-    const inputPower = Math.min(
-      inputLength,
-      1
-    );
-
-    desiredX *= speed * inputPower;
-    desiredZ *= speed * inputPower;
-
-    // ==========================================
-    // MOVEMENT SMOOTHING
-    // ==========================================
-
-    const currentSpeed = Math.hypot(
-      this.velocity.x,
-      this.velocity.z
-    );
-
-    const targetSpeed = Math.hypot(
-      desiredX,
-      desiredZ
-    );
-
-    let response = 11;
-
-    if (targetSpeed < 0.01) {
-      response = 13;
-    } else if (
-      currentSpeed > 0.1 &&
-      desiredX * this.velocity.x +
-      desiredZ * this.velocity.z < 0
-    ) {
-      response = 12;
-    } else if (sprinting) {
-      response = 9;
-    }
-
-    const blend =
-      1 - Math.exp(-response * dt);
-
-    this.velocity.x +=
-      (desiredX - this.velocity.x) * blend;
-
-    this.velocity.z +=
-      (desiredZ - this.velocity.z) * blend;
-
-    // ==========================================
-    // APPLY MOVEMENT
-    // ==========================================
-
-    this.x += this.velocity.x * dt;
-    this.z += this.velocity.z * dt;
-
-    // ==========================================
-    // ARENA BOUNDARIES
-    // ==========================================
-
-    const oldX = this.x;
-    const oldZ = this.z;
-
-    this.x = THREE.MathUtils.clamp(
-      this.x,
-      -74,
-      74
-    );
-
-    this.z = THREE.MathUtils.clamp(
-      this.z,
-      -74,
-      74
-    );
-
-    if (this.x !== oldX) {
-      this.velocity.x = 0;
-    }
-
-    if (this.z !== oldZ) {
-      this.velocity.z = 0;
-    }
-
-    // ==========================================
-    // GROUND AND RAMP DETECTION
-    // ==========================================
-
-    let targetGroundY = this.groundY;
-
-    if (typeof getGroundHeight === "function") {
-      const detected = getGroundHeight(
-        this.x,
-        this.z,
-        this.groundY
-      );
-
-      if (Number.isFinite(detected)) {
-        targetGroundY = detected;
-      }
-    }
-
-    this.groundY = targetGroundY;
-
-    // ==========================================
-    // JUMP AND GRAVITY
-    // ==========================================
-
-    this.velocityY -= 19 * dt;
-
-    this.y += this.velocityY * dt;
-
-    const feet = this.y - 1.7;
-
-    if (
-      this.velocityY <= 0 &&
-      feet <= targetGroundY
-    ) {
-      this.y = targetGroundY + 1.7;
-
-      this.velocityY = 0;
-      this.jumpActive = false;
-    }
-
-    // ==========================================
-    // CAMERA MOVEMENT BOB
-    // ==========================================
-
-    const actualSpeed = Math.hypot(
-      this.velocity.x,
-      this.velocity.z
-    );
-
-    const movementAmount =
-      THREE.MathUtils.clamp(
-        actualSpeed / Math.max(speed, 0.01),
-        0,
-        1
-      );
-
-    if (movementAmount > 0.04) {
-      this.walkTime += dt * (
-        sprinting ? 12 : 9
-      );
-    }
-
-    const bobTarget =
-      movementAmount > 0.04
-        ? Math.sin(this.walkTime) *
-          (sprinting ? 0.065 : 0.04) *
-          movementAmount
-        : 0;
-
-    const bobBlend =
-      1 - Math.exp(-9 * dt);
-
-    this.cameraBob +=
-      (bobTarget - this.cameraBob) * bobBlend;
-
-    return this.cameraBob;
   }
-}
+
+  removeCurrentModel() {
+    if (!this.model) return;
+
+    this.group.remove(this.model);
+
+    this.model.traverse(object => {
+      if (object.geometry) {
+        object.geometry.dispose();
+      }
+
+      if (object.material) {
+        const materials = Array.isArray(
+          object.material
+        )
+          ? object.material
+          : [object.material];
+
+        for (const material of materials) {
+          material.dispose?.();
+        }
+      }
+    });
+
+    this.model = null;
+    this.mixer = null;
+    this.actions = {};
+    this.currentAction = null;
+  }
+
+  dispose() {
+    if (this.disposed) return;
+
+    this.disposed = true;
+    this.loadToken++;
+
+    this.removeCurrentModel();
+
+    if (this.group && this.scene) {
+      this.scene.remove(this.group);
+    }
+  }
+        }
+
