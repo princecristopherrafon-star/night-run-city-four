@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cs-fire-v6";
+const CACHE_NAME = "cs-fire-v7";
 
 const CORE_FILES = [
   "./",
@@ -12,7 +12,9 @@ const CORE_FILES = [
 
   "./css/style.css",
 
+  // MAIN GAME
   "./js/main.js",
+  "./js/CollisionOptimizer.js",
 
   // PLAYER MODELS
   "./js/models/Player.js",
@@ -197,3 +199,4 @@ self.addEventListener("fetch", event => {
     })()
   );
 });
+      
