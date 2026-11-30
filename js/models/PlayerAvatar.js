@@ -89,7 +89,7 @@ export default class PlayerAvatar {
         child.receiveShadow = false;
       });
 
-      // Normalize character height.
+      // Normalize character height to match player physics.
       model.updateMatrixWorld(true);
 
       const originalBox =
@@ -101,7 +101,8 @@ export default class PlayerAvatar {
       originalBox.getSize(originalSize);
 
       if (originalSize.y > 0.001) {
-        const scale = 2.7 / originalSize.y;
+        const PLAYER_BODY_HEIGHT = 1.8;
+        const scale = PLAYER_BODY_HEIGHT / originalSize.y;
         model.scale.setScalar(scale);
       }
 
@@ -363,4 +364,4 @@ export default class PlayerAvatar {
     this.scene.remove(this.group);
   }
   }
-          
+  
