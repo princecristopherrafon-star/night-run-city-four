@@ -1904,20 +1904,29 @@ export default class GameController {
 
     bindClick("reloadBtn", () => this.reload());
 
-    bindClick("jumpBtn", () => {
-      if (!this.playing || this.paused) {
-        return;
-      }
+        const jumpButton = this.$("jumpBtn");
 
-      this.player.jump?.(
-        (frequency, duration, volume) =>
-          this.sound(
-            frequency,
-            duration,
-            volume
-          )
+    if (jumpButton) {
+      jumpButton.addEventListener(
+        "pointerdown",
+        event => {
+          if (!this.playing || this.paused) {
+            return;
+          }
+
+          event.preventDefault();
+
+          this.player.jump?.(
+            (frequency, duration, volume) =>
+              this.sound(
+                frequency,
+                duration,
+                volume
+              )
+          );
+        }
       );
-    });
+    }
 
     const musicButton = this.$("musicBtn");
 
