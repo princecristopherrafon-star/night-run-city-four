@@ -1,3 +1,4 @@
+
 import Enemy from "./models/Enemy.js";
 
 const CELL_SIZE = 8;
@@ -19,33 +20,13 @@ function rebuildSpatialGrid(state, view) {
 
     if (data.solid === false) return;
 
-    const parameters = object.geometry?.parameters || {};
-    const scale = object.scale || { x: 1, y: 1, z: 1 };
+    const width = Number(data.width) || 0;
+    const depth = Number(data.depth) || 0;
 
-    const width = Number.isFinite(data.width)
-      ? data.width
-      : Number(parameters.width) * Math.abs(scale.x || 1);
-
-    const depth = Number.isFinite(data.depth)
-      ? data.depth
-      : Number(parameters.depth) * Math.abs(scale.z || 1);
-
-    const height = Number.isFinite(data.height)
-      ? data.height
-      : Number(parameters.height) * Math.abs(scale.y || 1);
-
-    if (
-      !Number.isFinite(width) ||
-      !Number.isFinite(depth) ||
-      width <= 0 ||
-      depth <= 0
-    ) {
-      return;
-    }
+    if (width <= 0 || depth <= 0) return;
 
     const x = object.position.x;
     const z = object.position.z;
-    const y = object.position.y || 0;
 
     const entry = {
       object,
@@ -54,12 +35,8 @@ function rebuildSpatialGrid(state, view) {
       z,
       halfW: width * 0.5,
       halfD: depth * 0.5,
-      bottom: Number.isFinite(data.bottom)
-        ? data.bottom
-        : y - height * 0.5,
-      top: Number.isFinite(data.top)
-        ? data.top
-        : y + height * 0.5,
+      bottom: data.bottom ?? -Infinity,
+      top: data.top ?? Infinity,
       lastQueryId: 0
     };
 
@@ -81,8 +58,16 @@ function rebuildSpatialGrid(state, view) {
       (z + entry.halfD) / CELL_SIZE
     );
 
-    for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
-      for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+    for (
+      let cellX = minCellX;
+      cellX <= maxCellX;
+      cellX++
+    ) {
+      for (
+        let cellZ = minCellZ;
+        cellZ <= maxCellZ;
+        cellZ++
+      ) {
         const key = cellKey(cellX, cellZ);
 
         let bucket = state.grid.get(key);
@@ -106,7 +91,13 @@ function rebuildSpatialGrid(state, view) {
   }
 }
 
-function queryNearbyEntries(state, x, z, radius, target) {
+function queryNearbyEntries(
+  state,
+  x,
+  z,
+  radius,
+  target
+) {
   target.length = 0;
 
   if (!state.entries.length) return target;
@@ -139,8 +130,16 @@ function queryNearbyEntries(state, x, z, radius, target) {
     (z + radius) / CELL_SIZE
   );
 
-  for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
-    for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+  for (
+    let cellX = minCellX;
+    cellX <= maxCellX;
+    cellX++
+  ) {
+    for (
+      let cellZ = minCellZ;
+      cellZ <= maxCellZ;
+      cellZ++
+    ) {
       const bucket = state.grid.get(
         cellKey(cellX, cellZ)
       );
@@ -148,7 +147,9 @@ function queryNearbyEntries(state, x, z, radius, target) {
       if (!bucket) continue;
 
       for (const entry of bucket) {
-        if (entry.lastQueryId === queryId) continue;
+        if (entry.lastQueryId === queryId) {
+          continue;
+        }
 
         entry.lastQueryId = queryId;
         target.push(entry);
@@ -171,7 +172,9 @@ function attachEnemyGrid(state, view) {
 }
 
 function patchEnemyUpdates() {
-  if (Enemy.prototype.__csFireSpatialPatched) return;
+  if (Enemy.prototype.__csFireSpatialPatched) {
+    return;
+  }
 
   const originalUpdate = Enemy.prototype.update;
 
@@ -211,8 +214,10 @@ function patchEnemyUpdates() {
     }
 
     const entries = this._csFireSpatialEntries;
-    const nearbyObstacles = this._csFireSpatialObstacles;
-    const nearbyBuildings = this._csFireSpatialBuildings;
+    const nearbyObstacles =
+      this._csFireSpatialObstacles;
+    const nearbyBuildings =
+      this._csFireSpatialBuildings;
 
     queryNearbyEntries(
       state,
@@ -246,7 +251,10 @@ function patchEnemyUpdates() {
   };
 }
 
-export function installCollisionOptimization(controller, view) {
+export function installCollisionOptimization(
+  controller,
+  view
+) {
   if (!controller || !view) return false;
 
   if (controller.__csFireSpatialInstalled) {
@@ -274,7 +282,8 @@ export function installCollisionOptimization(controller, view) {
       return originalResolveCollision.call(this);
     }
 
-    const candidates = this._csFireCollisionScratch;
+    const candidates =
+      this._csFireCollisionScratch;
 
     queryNearbyEntries(
       state,
@@ -285,6 +294,7 @@ export function installCollisionOptimization(controller, view) {
     );
 
     const radius = 0.45;
+
     const playerFeet = this.player.y - 1.7;
     const playerHead = this.player.y + 0.1;
 
@@ -329,7 +339,10 @@ export function installCollisionOptimization(controller, view) {
   const originalResetGame = controller.resetGame;
 
   controller.resetGame = function (...args) {
-    const result = originalResetGame.apply(this, args);
+    const result = originalResetGame.apply(
+      this,
+      args
+    );
 
     rebuildSpatialGrid(state, view);
     attachEnemyGrid(state, view);
@@ -352,4 +365,4 @@ export function installCollisionOptimization(controller, view) {
   );
 
   return true;
-      }
+        }
