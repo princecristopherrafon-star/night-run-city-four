@@ -70,52 +70,57 @@ export default class AudioManager {
     });
   }
 
-  attach(controller) {
-    this.controller = controller;
+attach(controller) {
+  this.controller = controller;
+  this.makeAudio();
 
-    this.makeAudio();
+  // Keep the controller's original bind() method.
+  // Share the music state without replacing its original listeners.
+  Object.defineProperty(controller, "musicOn", {
+    configurable: true,
+    get: () => this.musicOn,
+    set: value => {
+      this.setMusicEnabled(value);
+    }
+  });
 
-    controller.musicOn = this.musicOn;
-    controller.bgMusic = this.bgMusic;
-    controller.enemyAudio = this.enemyAudio;
+  controller.bgMusic = this.bgMusic;
+  controller.enemyAudio = this.enemyAudio;
 
-    controller.makeAudio = () => this.makeAudio();
-    controller.playAudio = () => this.playLobbyMusic();
-    controller.pauseAudio = () => this.pauseAllMusic();
-    controller.initAudio = () => this.initializeEffects();
+  controller.makeAudio = () => this.makeAudio();
+  controller.playAudio = () => this.playLobbyMusic();
+  controller.pauseAudio = () => this.pauseAllMusic();
+  controller.initAudio = () => this.initializeEffects();
 
-    controller.sound = (
-      frequency = 180,
-      duration = 0.14,
-      volume = 0.35,
-      type = "sawtooth"
-    ) => {
-      this.playEffect(frequency, duration, volume, type);
-    };
+  controller.sound = (
+    frequency = 180,
+    duration = 0.14,
+    volume = 0.35,
+    type = "sawtooth"
+  ) => {
+    this.playEffect(frequency, duration, volume, type);
+  };
 
-    controller.playSfx = name => {
-      this.playSfx(name);
-    };
+  controller.playSfx = name => {
+    this.playSfx(name);
+  };
 
-    controller.playPositionalSfx = (name, x, y = 1, z) => {
-      this.playPositionalSfx(name, x, y, z);
-    };
+  controller.playPositionalSfx = (name, x, y = 1, z) => {
+    this.playPositionalSfx(name, x, y, z);
+  };
 
-    controller.updateAudio = distance => {
-      this.updateAmbient(distance);
-    };
+  controller.updateAudio = distance => {
+    this.updateAmbient(distance);
+    this.updateListener(controller.view?.camera);
+  };
 
-    controller.updateEnemySounds = () => {
-      this.updateEnemySounds(controller);
-    };
+  controller.updateEnemySounds = () => {
+    this.updateEnemySounds(controller);
+  };
 
-    controller.bind = () => {
-      this.bindController(controller);
-    };
-
-    return this;
-  }
-
+  // Important: do not override controller.bind().
+  return this;
+}
   bindController(controller) {
     this.makeAudio();
 
@@ -536,7 +541,79 @@ export default class AudioManager {
       0.12
     );
   }
+updateListener(camera) {
+  if (!this.context || !camera) return;
 
+  const listener = this.context.listener;
+
+  camera.updateMatrixWorld(true);
+
+  const position = camera.getWorldPosition(
+    new this.controller.THREE.Vector3()
+  );
+
+  const forward = camera.getWorldDirection(
+    new this.controller.THREE.Vector3()
+  );
+
+  const up = camera.up;
+
+  if (listener.positionX) {
+    listener.positionX.setValueAtTime(
+      position.x,
+      this.context.currentTime
+    );
+    listener.positionY.setValueAtTime(
+      position.y,
+      this.context.currentTime
+    );
+    listener.positionZ.setValueAtTime(
+      position.z,
+      this.context.currentTime
+    );
+
+    listener.forwardX.setValueAtTime(
+      forward.x,
+      this.context.currentTime
+    );
+    listener.forwardY.setValueAtTime(
+      forward.y,
+      this.context.currentTime
+    );
+    listener.forwardZ.setValueAtTime(
+      forward.z,
+      this.context.currentTime
+    );
+
+    listener.upX.setValueAtTime(
+      up.x,
+      this.context.currentTime
+    );
+    listener.upY.setValueAtTime(
+      up.y,
+      this.context.currentTime
+    );
+    listener.upZ.setValueAtTime(
+      up.z,
+      this.context.currentTime
+    );
+  } else {
+    listener.setPosition(
+      position.x,
+      position.y,
+      position.z
+    );
+
+    listener.setOrientation(
+      forward.x,
+      forward.y,
+      forward.z,
+      up.x,
+      up.y,
+      up.z
+    );
+  }
+}
   updateEnemySounds(controller) {
     if (!controller || !controller.view) return;
 
