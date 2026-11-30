@@ -1,27 +1,50 @@
 
-const CACHE_NAME = "cs-fire-v4";
+const CACHE_NAME = "cs-fire-v5";
 
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+
   "./icon-192.png",
   "./icon-512.png",
   "./icon.svg",
+
   "./css/style.css",
+
   "./js/main.js",
 
+  // PLAYER MODELS
   "./js/models/Player.js",
+  "./js/models/PlayerAvatar.js",
+  "./js/models/GhillieSniper.glb",
+  "./js/models/AssaultTeamLeader.glb",
+  "./js/models/ConvictCommando.glb",
+  "./js/models/BlackOpsOperator.glb",
+
+  // ENEMY AND WEAPON MODELS
   "./js/models/Enemy.js",
   "./js/models/Weapon.js",
   "./js/models/Score.js",
 
+  // GAME DATA
   "./js/dao/SaveDAO.js",
 
+  // GAME VIEW
   "./js/views/GameView.js",
 
+  // CONTROLLERS
   "./js/controllers/GameController.js",
-  "./js/controllers/AudioManager.js"
+  "./js/controllers/AudioManager.js",
+
+  // AUDIO ASSETS
+  "./assets/gun.mp3",
+  "./assets/reload.mp3",
+  "./assets/hit.mp3",
+  "./assets/BG music.mp3",
+  "./assets/Busing.mp3",
+  "./assets/hehe.mp3",
+  "./assets/speed.mp3"
 ];
 
 self.addEventListener("install", event => {
@@ -174,4 +197,3 @@ self.addEventListener("fetch", event => {
     })()
   );
 });
-    
