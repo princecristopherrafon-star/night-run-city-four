@@ -2,19 +2,27 @@
 export const PLAYER_MODELS = [
   {
     name: "GHILLIE SNIPER",
-    file: "./js/models/GhillieSniper.glb"
+    file: "./js/models/GhillieSniper.glb",
+    jumpAnimation: "special",
+    specialAction: "jump"
   },
   {
     name: "ASSAULT TEAM LEADER",
-    file: "./js/models/AssaultTeamLeader.glb"
+    file: "./js/models/AssaultTeamLeader.glb",
+    jumpAnimation: null,
+    specialAction: "cheer"
   },
   {
     name: "CONVICT COMMANDO",
-    file: "./js/models/ConvictCommando.glb"
+    file: "./js/models/ConvictCommando.glb",
+    jumpAnimation: null,
+    specialAction: "cheer"
   },
   {
     name: "BLACK OPS OPERATOR",
-    file: "./js/models/BlackOpsOperator.glb"
+    file: "./js/models/BlackOpsOperator.glb",
+    jumpAnimation: null,
+    specialAction: "shield block"
   }
 ];
 
@@ -118,7 +126,7 @@ export default class PlayerAvatar {
       this.model = model;
       this.group.add(model);
 
-      // Prepare available GLB animations.
+      // Prepare the exact named GLB animations.
       this.mixer = null;
       this.actions = {};
       this.currentAction = null;
@@ -189,7 +197,7 @@ export default class PlayerAvatar {
   }
 
   findAnimation(name) {
-    const key = name.toLowerCase();
+    const key = String(name || "").toLowerCase();
 
     if (this.actions[key]) {
       return this.actions[key];
@@ -239,9 +247,42 @@ export default class PlayerAvatar {
     action.play();
 
     this.currentAction = action;
-    this.currentActionName = name.toLowerCase();
+    this.currentActionName =
+      String(name).toLowerCase();
 
     return true;
+  }
+
+  playSpecial() {
+    const character = PLAYER_MODELS[this.characterIndex];
+
+    if (!character) return false;
+
+    return this.playAnimation(
+      "special",
+      0.15,
+      false
+    );
+  }
+
+  playJumpAnimation() {
+    const character = PLAYER_MODELS[this.characterIndex];
+
+    if (!character) return false;
+
+    if (character.jumpAnimation) {
+      return this.playAnimation(
+        character.jumpAnimation,
+        0.12,
+        false
+      );
+    }
+
+    return this.playAnimation(
+      "jump",
+      0.12,
+      false
+    );
   }
 
   update(dt) {
@@ -249,14 +290,15 @@ export default class PlayerAvatar {
 
     const player = this.player;
 
-    // Follow the actual player movement position.
-        this.group.position.set(
+    // Follow actual player movement.
+    this.group.position.set(
       player.x,
       player.y - 1.7,
       player.z
     );
+
     // Player movement faces -Z when yaw is zero.
-    // The GLB characters face +Z by default.
+    // Gobkit characters face +Z by default.
     this.group.rotation.y =
       (player.yaw || 0) + Math.PI;
 
@@ -282,19 +324,26 @@ export default class PlayerAvatar {
     if (nextState !== this.movementState) {
       this.movementState = nextState;
 
-      const played = this.playAnimation(
-        nextState,
-        0.18
-      );
+      if (nextState === "jump") {
+        const played = this.playJumpAnimation();
 
-      // Use available locomotion clips if a specific
-      // animation name is missing from the GLB.
-      if (!played && nextState === "jump") {
-        this.playAnimation("idle", 0.18);
-      } else if (!played && nextState === "run") {
-        this.playAnimation("walk", 0.18);
-      } else if (!played && nextState === "walk") {
-        this.playAnimation("run", 0.18);
+        if (!played) {
+          this.playAnimation("idle", 0.18);
+        }
+
+      } else {
+        const played = this.playAnimation(
+          nextState,
+          0.18
+        );
+
+        if (!played && nextState === "run") {
+          this.playAnimation("walk", 0.18);
+        } else if (!played && nextState === "walk") {
+          this.playAnimation("run", 0.18);
+        } else if (!played && nextState === "idle") {
+          this.playAnimation("walk", 0.18);
+        }
       }
     }
   }
@@ -314,3 +363,4 @@ export default class PlayerAvatar {
     this.scene.remove(this.group);
   }
   }
+          
