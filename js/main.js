@@ -558,7 +558,7 @@ async function initializeCSFire() {
 
     // Prepare the actual game world behind the lobby.
     // This does not start gameplay.
-    view.init();
+    await view.init();
 
     controller.setReady(true);
     controller.bind();
