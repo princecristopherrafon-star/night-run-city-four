@@ -1,4 +1,3 @@
-
 /* =========================================================
    CS FIRE — COMPLETE MOBILE FPS STYLESHEET
    Landscape optimized | Large touch controls | Responsive
@@ -605,8 +604,7 @@ button:disabled {
   transform: translateX(-50%);
   transition: opacity .2s ease;
   pointer-events: none;
-}
-
+   }
 /* LANDSCAPE PHONE LAYOUT */
 
 @media (orientation: landscape) {
@@ -918,4 +916,411 @@ button:disabled {
     transition-duration: .01ms !important;
   }
   }
-  
+
+/* =========================================================
+   CS FIRE — TACTICAL LANDSCAPE CONTROL UPGRADE
+   Designed for rotated phones: thumb zones, bold touch targets,
+   high-contrast action buttons and a larger movement stick.
+========================================================= */
+
+.mobile-controls {
+  isolation: isolate;
+}
+
+.joystick {
+  width: 160px;
+  height: 160px;
+  border: 3px solid rgba(115, 190, 255, .72);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(55, 115, 170, .32), rgba(4, 12, 24, .9) 72%);
+  box-shadow:
+    inset 0 0 0 7px rgba(120, 190, 255, .07),
+    inset 0 0 28px rgba(0, 0, 0, .58),
+    0 0 0 5px rgba(60, 150, 255, .08),
+    0 0 24px rgba(35, 135, 255, .2);
+}
+
+.joystick::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px dashed rgba(160, 210, 255, .25);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.joystick-knob {
+  width: 76px;
+  height: 76px;
+  border: 3px solid rgba(190, 225, 255, .95);
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .55), rgba(65, 145, 220, .8) 38%, rgba(10, 42, 78, .96) 100%);
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, .25),
+    0 4px 16px rgba(0, 0, 0, .55),
+    0 0 18px rgba(60, 160, 255, .38);
+}
+
+.action-controls {
+  right: max(18px, var(--safe-right));
+  bottom: max(16px, var(--safe-bottom));
+  align-items: center;
+  gap: clamp(7px, 1.1vw, 12px);
+}
+
+.control-button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 2px solid rgba(190, 220, 255, .35);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(35, 52, 75, .98), rgba(7, 15, 27, .98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 -5px 12px rgba(0, 0, 0, .25),
+    0 6px 16px rgba(0, 0, 0, .45);
+  font-size: 10px;
+  font-weight: 1000;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .8);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.control-button::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .4);
+  pointer-events: none;
+}
+
+.control-button:active {
+  filter: brightness(1.25);
+  transform: translateY(2px) scale(.96);
+}
+
+.button-icon {
+  display: block;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.button-label {
+  display: block;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 1.1px;
+}
+
+.jump-button,
+.sprint-button {
+  width: 76px;
+  height: 76px;
+  min-width: 76px;
+  min-height: 76px;
+  border-radius: 50%;
+}
+
+.jump-button {
+  border-color: rgba(75, 205, 255, .95);
+  background: linear-gradient(155deg, #1677a9, #07304e 82%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .25),
+    0 0 18px rgba(30, 170, 255, .2),
+    0 6px 16px rgba(0, 0, 0, .45);
+}
+
+.sprint-button {
+  border-color: rgba(90, 245, 165, .9);
+  background: linear-gradient(155deg, #168451, #073b2b 82%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 0 18px rgba(45, 220, 130, .16),
+    0 6px 16px rgba(0, 0, 0, .45);
+}
+
+.pickup-button {
+  width: 86px;
+  min-width: 86px;
+  height: 62px;
+  min-height: 62px;
+  border-color: rgba(255, 205, 90, .95);
+  border-radius: 15px;
+  color: #fff5d5;
+  background: linear-gradient(155deg, #9b6818, #4c2d08 88%);
+  font-size: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 0 16px rgba(255, 180, 45, .16),
+    0 6px 16px rgba(0, 0, 0, .45);
+}
+
+.reload-button {
+  width: 82px;
+  min-width: 82px;
+  height: 82px;
+  min-height: 82px;
+  border-color: rgba(255, 205, 95, .95);
+  border-radius: 22px;
+  color: #fff3c8;
+  background: linear-gradient(155deg, #9a6b1c, #4b300c 88%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .25),
+    0 0 18px rgba(255, 180, 45, .2),
+    0 7px 18px rgba(0, 0, 0, .5);
+}
+
+.reload-button .button-icon {
+  font-size: 30px;
+}
+
+.shoot-button {
+  width: 116px;
+  height: 116px;
+  min-width: 116px;
+  min-height: 116px;
+  border: 3px solid rgba(255, 135, 135, .98);
+  border-radius: 50%;
+  color: #fff;
+  background:
+    radial-gradient(circle at 35% 25%, #ff796d 0%, #c91e2c 43%, #650b19 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .32),
+    inset 0 -8px 16px rgba(40, 0, 0, .38),
+    0 0 0 5px rgba(255, 55, 65, .12),
+    0 0 26px rgba(255, 35, 50, .32),
+    0 8px 20px rgba(0, 0, 0, .55);
+}
+
+.shoot-button .button-icon {
+  font-size: 30px;
+}
+
+.shoot-button .button-label {
+  font-size: 12px;
+  letter-spacing: 1.8px;
+}
+
+/* LANDSCAPE PHONE — MAIN PLAY LAYOUT */
+@media (orientation: landscape) {
+  .joystick {
+    left: max(18px, var(--safe-left));
+    bottom: max(14px, var(--safe-bottom));
+    width: clamp(145px, 40vh, 170px);
+    height: clamp(145px, 40vh, 170px);
+  }
+
+  .joystick-knob {
+    width: clamp(68px, 19vh, 82px);
+    height: clamp(68px, 19vh, 82px);
+  }
+
+  .action-controls {
+    right: max(16px, var(--safe-right));
+    bottom: max(14px, var(--safe-bottom));
+    gap: clamp(6px, 1vw, 11px);
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: clamp(66px, 19vh, 80px);
+    height: clamp(66px, 19vh, 80px);
+    min-width: clamp(66px, 19vh, 80px);
+    min-height: clamp(66px, 19vh, 80px);
+  }
+
+  .pickup-button {
+    width: clamp(76px, 21vh, 90px);
+    min-width: clamp(76px, 21vh, 90px);
+    height: clamp(56px, 16vh, 66px);
+    min-height: clamp(56px, 16vh, 66px);
+  }
+
+  .reload-button {
+    width: clamp(72px, 21vh, 86px);
+    height: clamp(72px, 21vh, 86px);
+    min-width: clamp(72px, 21vh, 86px);
+    min-height: clamp(72px, 21vh, 86px);
+  }
+
+  .shoot-button {
+    width: clamp(94px, 29vh, 120px);
+    height: clamp(94px, 29vh, 120px);
+    min-width: clamp(94px, 29vh, 120px);
+    min-height: clamp(94px, 29vh, 120px);
+  }
+}
+
+/* SHORT LANDSCAPE — KEEP EVERY CONTROL ON SCREEN */
+@media (orientation: landscape) and (max-height: 380px) {
+  .joystick {
+    left: max(12px, var(--safe-left));
+    bottom: max(7px, var(--safe-bottom));
+    width: 138px;
+    height: 138px;
+  }
+
+  .joystick-knob {
+    width: 62px;
+    height: 62px;
+  }
+
+  .action-controls {
+    right: max(9px, var(--safe-right));
+    bottom: max(7px, var(--safe-bottom));
+    gap: 5px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    min-height: 58px;
+  }
+
+  .pickup-button {
+    width: 70px;
+    min-width: 70px;
+    height: 50px;
+    min-height: 50px;
+    padding: 5px;
+    font-size: 9px;
+  }
+
+  .reload-button {
+    width: 66px;
+    height: 66px;
+    min-width: 66px;
+    min-height: 66px;
+    border-radius: 17px;
+  }
+
+  .reload-button .button-icon {
+    font-size: 24px;
+  }
+
+  .shoot-button {
+    width: 82px;
+    height: 82px;
+    min-width: 82px;
+    min-height: 82px;
+  }
+
+  .button-icon {
+    font-size: 21px;
+  }
+
+  .button-label {
+    font-size: 8px;
+  }
+
+  .shoot-button .button-label {
+    font-size: 10px;
+  }
+}
+
+/* WIDE LANDSCAPE PHONES AND TABLETS */
+@media (orientation: landscape) and (min-width: 850px) and (min-height: 381px) {
+  .joystick {
+    width: 176px;
+    height: 176px;
+  }
+
+  .joystick-knob {
+    width: 84px;
+    height: 84px;
+  }
+
+  .action-controls {
+    gap: 13px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 88px;
+    height: 88px;
+    min-width: 88px;
+    min-height: 88px;
+  }
+
+  .reload-button {
+    width: 90px;
+    height: 90px;
+    min-width: 90px;
+    min-height: 90px;
+  }
+
+  .shoot-button {
+    width: 126px;
+    height: 126px;
+    min-width: 126px;
+    min-height: 126px;
+  }
+}
+
+/* PORTRAIT FALLBACK — STILL USABLE, LANDSCAPE IS RECOMMENDED */
+@media (orientation: portrait) {
+  .joystick {
+    width: 126px;
+    height: 126px;
+    left: max(12px, var(--safe-left));
+    bottom: max(12px, var(--safe-bottom));
+  }
+
+  .joystick-knob {
+    width: 56px;
+    height: 56px;
+  }
+
+  .action-controls {
+    right: max(10px, var(--safe-right));
+    bottom: max(12px, var(--safe-bottom));
+    gap: 5px;
+  }
+
+  .jump-button,
+  .sprint-button {
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    min-height: 54px;
+  }
+
+  .pickup-button {
+    width: 66px;
+    min-width: 66px;
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .reload-button {
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+  }
+
+  .shoot-button {
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    min-height: 76px;
+  }
+
+  .button-icon {
+    font-size: 20px;
+  }
+
+  .button-label {
+    font-size: 8px;
+  }
+   }
