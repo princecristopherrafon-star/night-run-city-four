@@ -1,4 +1,3 @@
-
 async function initializeCSFire() {
   const startButton = document.getElementById("start");
 
@@ -435,8 +434,7 @@ async function initializeCSFire() {
       selectedCharacterIndex
     );
   }
-
-  function renderLobbyPreview(dt) {
+    function renderLobbyPreview(dt) {
     if (
       !previewRenderer ||
       !previewScene ||
@@ -498,7 +496,8 @@ async function initializeCSFire() {
       {
         default: PlayerAvatar,
         PLAYER_MODELS
-      }
+      },
+      { installCollisionOptimization }
     ] = await Promise.all([
       import("./models/Player.js"),
       import("./models/Score.js"),
@@ -506,7 +505,8 @@ async function initializeCSFire() {
       import("./views/GameView.js"),
       import("./controllers/GameController.js"),
       import("./controllers/AudioManager.js"),
-      import("./models/PlayerAvatar.js")
+      import("./models/PlayerAvatar.js"),
+      import("./CollisionOptimizer.js")
     ]);
 
     if (!PLAYER_MODELS?.length) {
@@ -559,6 +559,10 @@ async function initializeCSFire() {
     // Prepare the actual game world behind the lobby.
     // This does not start gameplay.
     await view.init();
+
+    // Build the spatial collision grid after the map loads.
+    // It is refreshed automatically whenever the world resets.
+    installCollisionOptimization(controller, view);
 
     controller.setReady(true);
     controller.bind();
@@ -869,4 +873,4 @@ async function initializeCSFire() {
 }
 
 initializeCSFire();
-      
+  
