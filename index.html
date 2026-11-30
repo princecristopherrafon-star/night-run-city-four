@@ -9,12 +9,11 @@
   <meta name="theme-color" content="#080b12">
   <meta
     name="description"
-    content="CS FIRE — enter the battlefield, collect weapons, and survive."
+    content="CS FIRE — tactical survival shooter."
   >
 
   <title>CS FIRE</title>
 
-  <!-- THREE.JS IMPORT MAP FOR GLTF MODELS -->
   <script type="importmap">
   {
     "imports": {
@@ -34,155 +33,275 @@
 
 <body>
   <div id="game-container">
-    <div
-      id="game"
-      style="position:absolute;inset:0"
-    ></div>
+    <div id="game"></div>
   </div>
 
-  <!-- MAIN LOBBY -->
+  <!-- ==========================================
+       CS FIRE — TACTICAL 3D LOBBY
+  =========================================== -->
   <section id="menu" class="screen lobby-screen">
     <div class="lobby-background"></div>
+    <div class="lobby-grid-overlay"></div>
 
-    <div class="lobby-content">
-      <div class="game-brand">
-        <span class="brand-small">WELCOME TO</span>
-
-        <h1>CS <span>FIRE</span></h1>
-
-        <p class="brand-subtitle">
-          ENTER THE BATTLEFIELD
-        </p>
+    <header class="lobby-topbar">
+      <div class="lobby-brand">
+        <span class="brand-mark">CS</span>
+        <div>
+          <strong>CS FIRE</strong>
+          <small>TACTICAL COMBAT SYSTEM</small>
+        </div>
       </div>
 
-      <div class="lobby-panel">
-        <p class="panel-label">MISSION STATUS</p>
+      <div class="lobby-top-status">
+        <span class="status-dot"></span>
+        <span>OPERATOR SELECTION</span>
+      </div>
+    </header>
 
-        <h2>YOUR BATTLE STARTS NOW</h2>
+    <main class="lobby-layout">
 
-        <p class="panel-description">
-          Explore the battlefield, collect weapons,
-          eliminate enemies, and survive as long as possible.
-        </p>
+      <!-- LEFT: GAME MODES -->
+      <aside class="mode-rail">
+        <div class="section-heading">
+          <span class="section-index">01</span>
+          <span>SELECT MODE</span>
+        </div>
 
         <button
-          id="start"
-          class="primary-button"
+          class="mode-button selected"
           type="button"
+          data-mode="endless"
+          aria-pressed="true"
         >
-          START GAME
+          <span class="mode-icon">∞</span>
+          <span class="mode-copy">
+            <strong>ENDLESS</strong>
+            <small>SURVIVE THE ARENA</small>
+          </span>
+          <span class="mode-state">READY</span>
         </button>
 
         <button
-          id="musicBtn"
-          class="secondary-button"
+          class="mode-button unavailable"
           type="button"
+          disabled
+          aria-disabled="true"
         >
-          MUSIC ON
+          <span class="mode-icon">⚔</span>
+          <span class="mode-copy">
+            <strong>MULTIPLAYER</strong>
+            <small>ONLINE COMBAT</small>
+          </span>
+          <span class="mode-state">SOON</span>
         </button>
+
+        <button
+          class="mode-button unavailable"
+          type="button"
+          disabled
+          aria-disabled="true"
+        >
+          <span class="mode-icon">▦</span>
+          <span class="mode-copy">
+            <strong>BACKROOMS</strong>
+            <small>UNKNOWN TERRITORY</small>
+          </span>
+          <span class="mode-state">SOON</span>
+        </button>
+
+        <div class="mode-rail-spacer"></div>
 
         <button
           id="aboutBtn"
-          class="secondary-button"
+          class="about-lobby-button"
           type="button"
         >
-          ABOUT
+          <span>ⓘ</span>
+          ABOUT US
         </button>
+      </aside>
+
+      <!-- CENTER: 3D CHARACTER SELECTOR -->
+      <section class="character-stage">
+        <div class="stage-topline">
+          <div>
+            <span class="section-index">02</span>
+            <span>OPERATOR SELECT</span>
+          </div>
+          <span class="stage-coordinate">CSF / 001</span>
+        </div>
+
+        <div class="character-display">
+          <div class="character-frame frame-top-left"></div>
+          <div class="character-frame frame-top-right"></div>
+          <div class="character-frame frame-bottom-left"></div>
+          <div class="character-frame frame-bottom-right"></div>
+
+          <div class="character-scanline"></div>
+
+          <div class="character-platform"></div>
+
+          <div
+            id="characterPreview"
+            class="character-preview"
+            aria-label="3D character preview"
+          >
+            <div class="preview-loading">
+              <span class="loading-ring"></span>
+              <span>LOADING OPERATOR</span>
+            </div>
+          </div>
+
+          <button
+            id="previousCharacter"
+            class="character-arrow previous-character"
+            type="button"
+            aria-label="Previous character"
+          >
+            ‹
+          </button>
+
+          <button
+            id="nextCharacter"
+            class="character-arrow next-character"
+            type="button"
+            aria-label="Next character"
+          >
+            ›
+          </button>
+
+          <div class="character-counter">
+            <span id="characterNumber">01</span>
+            <span class="counter-divider">/</span>
+            <span>04</span>
+          </div>
+        </div>
+
+        <div class="character-information">
+          <div class="character-name-block">
+            <span class="character-label">CURRENT OPERATOR</span>
+            <h2 id="characterName">GHILLIE SNIPER</h2>
+            <p id="characterDescription">
+              LONG RANGE SPECIALIST
+            </p>
+          </div>
+
+          <div class="character-selection-hint">
+            <span class="hint-dot"></span>
+            <span>USE ARROWS TO CHANGE OPERATOR</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: MISSION / START -->
+      <aside class="mission-panel">
+        <div class="section-heading">
+          <span class="section-index">03</span>
+          <span>MISSION BRIEFING</span>
+        </div>
+
+        <div class="mission-status">
+          <span class="status-line"></span>
+          <span>MISSION AVAILABLE</span>
+        </div>
+
+        <h1 class="mission-title">
+          ENTER THE
+          <span>BATTLEFIELD</span>
+        </h1>
+
+        <p class="mission-description">
+          Deploy into the combat zone.
+          Collect weapons, eliminate hostile forces,
+          and survive for as long as possible.
+        </p>
+
+        <div class="mission-details">
+          <div>
+            <span>SELECTED MODE</span>
+            <strong id="selectedModeName">ENDLESS</strong>
+          </div>
+          <div>
+            <span>OPERATOR</span>
+            <strong id="selectedOperatorShort">GHILLIE</strong>
+          </div>
+          <div>
+            <span>DEPLOYMENT</span>
+            <strong>READY</strong>
+          </div>
+        </div>
+
+        <div class="mission-panel-spacer"></div>
+
+        <button
+          id="musicBtn"
+          class="music-toggle"
+          type="button"
+          aria-pressed="true"
+        >
+          <span class="music-symbol">♫</span>
+          <span>MUSIC ON</span>
+        </button>
+
+        <button
+          id="start"
+          class="start-game-button"
+          type="button"
+          disabled
+        >
+          <span class="start-button-copy">
+            <small>DEPLOY OPERATOR</small>
+            <strong>START GAME</strong>
+          </span>
+          <span class="start-button-arrow">➜</span>
+        </button>
+      </aside>
+    </main>
+
+    <footer class="lobby-bottom-bar">
+      <div class="footer-left">
+        <span class="footer-square"></span>
+        <span>CS FIRE TACTICAL SYSTEM</span>
       </div>
 
-      <div class="lobby-footer">
-        <span>FIRST PERSON SHOOTER</span>
-        <span>CS FIRE</span>
-      </div>
-
-      <div
-        style="
-          margin-top:12px;
-          text-align:center;
-          color:#aeb8c8;
-          font-size:12px;
-          letter-spacing:1px;
-        "
-      >
+      <div class="footer-credit">
         DEVELOPED BY
-        <strong style="color:#ffffff;">
-          PRINCE CRISTOPHER RAFON
-        </strong>
+        <strong>PRINCE CRISTOPHER RAFON</strong>
       </div>
-    </div>
+
+      <div class="footer-version">
+        MOBILE COMBAT EDITION
+      </div>
+    </footer>
   </section>
 
-  <!-- ABOUT SCREEN -->
+  <!-- ==========================================
+       ABOUT SCREEN
+  =========================================== -->
   <section
     id="aboutScreen"
     class="screen overlay-screen"
-    style="
-      display:none;
-      position:fixed;
-      inset:0;
-      z-index:1000;
-      align-items:center;
-      justify-content:center;
-      padding:20px;
-      background:rgba(3,6,12,0.96);
-    "
+    style="display:none"
   >
-    <div
-      class="overlay-panel"
-      style="
-        width:min(100%,420px);
-        text-align:center;
-        padding:28px 22px;
-        border:1px solid rgba(255,255,255,0.14);
-        border-radius:16px;
-        background:#101725;
-      "
-    >
+    <div class="overlay-panel">
       <span class="panel-label">GAME INFORMATION</span>
 
-      <h2 style="font-size:34px;margin:14px 0;">
+      <h2>
         CS <span style="color:#ff3b35;">FIRE</span>
       </h2>
 
-      <p style="color:#aeb8c8;line-height:1.6;">
-        A first-person survival shooter.
+      <p>
+        A tactical survival shooter.
         Explore the battlefield, collect weapons,
         eliminate enemies, and survive.
       </p>
 
-      <div
-        style="
-          margin:26px 0;
-          padding:20px 12px;
-          border-radius:12px;
-          background:rgba(255,255,255,0.05);
-        "
-      >
-        <span
-          style="
-            display:block;
-            color:#aeb8c8;
-            font-size:11px;
-            letter-spacing:2px;
-            margin-bottom:10px;
-          "
-        >
-          DEVELOPED BY
-        </span>
-
-        <strong
-          style="
-            display:block;
-            color:#ffffff;
-            font-size:19px;
-            letter-spacing:0.5px;
-          "
-        >
-          Prince Cristopher Rafon
-        </strong>
+      <div class="about-credit">
+        <span>DEVELOPED BY</span>
+        <strong>Prince Cristopher Rafon</strong>
       </div>
 
-      <p style="color:#7f8b9e;font-size:12px;">
+      <p class="copyright">
         © 2026 Prince Cristopher Rafon.
         All rights reserved.
       </p>
@@ -191,13 +310,15 @@
         id="closeAboutBtn"
         class="primary-button"
         type="button"
-        style="margin-top:20px;"
       >
-        BACK TO MENU
+        BACK TO LOBBY
       </button>
     </div>
   </section>
-    <!-- GAME HUD -->
+
+  <!-- ==========================================
+       GAME HUD
+  =========================================== -->
   <section
     id="hud"
     class="hud"
@@ -226,26 +347,16 @@
       </button>
     </div>
 
-    <div
-      class="crosshair"
-      aria-hidden="true"
-    >
+    <div class="crosshair" aria-hidden="true">
       <span></span>
       <span></span>
     </div>
 
-    <!-- WEAPON INFORMATION -->
     <div class="weapon-panel">
       <div class="weapon-information">
         <span class="hud-label">EQUIPPED WEAPON</span>
-
-        <strong id="weaponName">
-          NO WEAPON
-        </strong>
-
-        <span id="weaponAmmo">
-          AMMO --
-        </span>
+        <strong id="weaponName">NO WEAPON</strong>
+        <span id="weaponAmmo">AMMO --</span>
       </div>
 
       <div
@@ -254,7 +365,6 @@
       ></div>
     </div>
 
-    <!-- MOBILE CONTROLS -->
     <div class="mobile-controls">
       <div
         id="joystick"
@@ -318,22 +428,18 @@
     </div>
   </section>
 
-  <!-- PAUSE SCREEN -->
+  <!-- ==========================================
+       PAUSE SCREEN
+  =========================================== -->
   <section
     id="pauseScreen"
     class="screen overlay-screen"
     style="display:none"
   >
     <div class="overlay-panel">
-      <span class="panel-label">
-        MISSION PAUSED
-      </span>
-
+      <span class="panel-label">MISSION PAUSED</span>
       <h2>TAKE A BREATHER</h2>
-
-      <p>
-        Your battlefield is waiting.
-      </p>
+      <p>Your battlefield is waiting.</p>
 
       <button
         id="resumeBtn"
@@ -353,17 +459,16 @@
     </div>
   </section>
 
-  <!-- GAME OVER SCREEN -->
+  <!-- ==========================================
+       GAME OVER SCREEN
+  =========================================== -->
   <section
     id="gameOverScreen"
     class="screen overlay-screen"
     style="display:none"
   >
     <div class="overlay-panel">
-      <span class="panel-label">
-        MISSION FAILED
-      </span>
-
+      <span class="panel-label">MISSION FAILED</span>
       <h2>YOU WERE ELIMINATED</h2>
 
       <div class="result-row">
@@ -386,7 +491,6 @@
     </div>
   </section>
 
-  <!-- NOTIFICATIONS -->
   <div
     id="toast"
     class="toast"
@@ -394,23 +498,26 @@
     aria-live="polite"
   ></div>
 
-  <!-- ABOUT BUTTON LOGIC -->
   <script>
     (() => {
-      const aboutBtn = document.getElementById("aboutBtn");
-      const closeAboutBtn = document.getElementById("closeAboutBtn");
-      const aboutScreen = document.getElementById("aboutScreen");
-      const menu = document.getElementById("menu");
+      const aboutButton =
+        document.getElementById("aboutBtn");
 
-      if (!aboutBtn || !closeAboutBtn || !aboutScreen || !menu) {
+      const closeButton =
+        document.getElementById("closeAboutBtn");
+
+      const aboutScreen =
+        document.getElementById("aboutScreen");
+
+      if (!aboutButton || !closeButton || !aboutScreen) {
         return;
       }
 
-      aboutBtn.addEventListener("click", () => {
+      aboutButton.addEventListener("click", () => {
         aboutScreen.style.display = "flex";
       });
 
-      closeAboutBtn.addEventListener("click", () => {
+      closeButton.addEventListener("click", () => {
         aboutScreen.style.display = "none";
       });
     })();
@@ -421,4 +528,4 @@
     src="./js/main.js"
   ></script>
 </body>
-            </html>
+  </html>
