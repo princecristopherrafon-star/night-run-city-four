@@ -473,7 +473,6 @@ export default class GameController {
     this.currentWeapon = weapon;
     this.fireCooldown = 0;
 
-    this.view.createFirstPersonWeapon(type);
 
     this.updateWeaponHud();
 
