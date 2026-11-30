@@ -250,12 +250,11 @@ export default class PlayerAvatar {
     const player = this.player;
 
     // Follow the actual player movement position.
-    this.group.position.set(
+        this.group.position.set(
       player.x,
-      player.groundY || 0,
+      player.y - 1.7,
       player.z
     );
-
     // Player movement faces -Z when yaw is zero.
     // The GLB characters face +Z by default.
     this.group.rotation.y =
