@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cs-fire-v8";
+const CACHE_NAME = "cs-fire-v9";
 
 const CORE_FILES = [
   "./",
@@ -199,4 +199,3 @@ self.addEventListener("fetch", event => {
     })()
   );
 });
-                
