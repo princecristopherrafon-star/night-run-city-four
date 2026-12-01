@@ -124,7 +124,7 @@ export default class Enemy {
     this.reset(seed);
     this.scene.add(this.group);
 
-    this.loadModel();
+    this.modelReady = this.loadModel();
   }
 
   // ==========================================
@@ -497,8 +497,8 @@ export default class Enemy {
       this.currentAction = null;
       this.currentActionName = "";
       this.playAnimation("idle", 0.1);
+    }
           }
-      }
 
   // ==========================================
   // ROAM TARGET
@@ -986,4 +986,3 @@ export default class Enemy {
     }
   }
   }
-      
