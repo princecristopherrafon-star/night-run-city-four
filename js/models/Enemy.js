@@ -1,4 +1,3 @@
-
 const rand = (min, max) => min + Math.random() * (max - min);
 
 const SPAWN_POINTS = [
@@ -7,7 +6,7 @@ const SPAWN_POINTS = [
 const AVOID_ANGLES = [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2];
 
 const MODEL_FILES = [
-  "./js/models/GhillieSniper.glb",
+  "./js/models/GhillieSnipper.glb",
   "./js/models/AssaultTeamLeader.glb",
   "./js/models/ConvictCommando.glb",
   "./js/models/BlackOpsOperator.glb"
@@ -498,9 +497,9 @@ export default class Enemy {
       this.currentAction = null;
       this.currentActionName = "";
       this.playAnimation("idle", 0.1);
-    }
+          }
       }
-    
+
   // ==========================================
   // ROAM TARGET
   // ==========================================
@@ -986,5 +985,5 @@ export default class Enemy {
       }
     }
   }
-                   }
-        
+  }
+      
