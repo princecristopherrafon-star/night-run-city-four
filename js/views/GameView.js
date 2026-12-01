@@ -144,97 +144,285 @@ export default class GameView {
     return count;
   }
 
-  buildMapCollisionRecords(root) {
+    buildMapCollisionRecords(root) {
+    const THREE = this.THREE;
     const cellSize = 0.4;
-    const wallHeight = 2.35;
-    const rows = new Map();
-    const addCell = (x, z) => {
+    const bandHeight = 0.6;
+    const wallNormalLimit = 0.45;
+    const bands = new Map();
+
+    const addCell = (bandIndex, x, z) => {
       const cellX = Math.floor(x / cellSize);
       const cellZ = Math.floor(z / cellSize);
-      let row = rows.get(cellZ);
-      if (!row) { row = new Set(); rows.set(cellZ, row); }
-      row.add(cellX);
+
+      let rows = bands.get(bandIndex);
+      if (!rows) {
+        rows = new Map();
+        bands.set(bandIndex, rows);
+      }
+
+      let cells = rows.get(cellZ);
+      if (!cells) {
+        cells = new Set();
+        rows.set(cellZ, cells);
+      }
+
+      cells.add(cellX);
     };
-    const sampleEdge = (a, b) => {
-      const dx = b[0] - a[0];
-      const dz = b[2] - a[2];
+
+    const sampleSegment = (bandIndex, a, b) => {
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
       const length = Math.hypot(dx, dz);
-      if (length < 0.08 || length > 24) return;
-      if (Math.abs(b[1] - a[1]) > 0.18) return;
-      const steps = Math.max(1, Math.ceil(length / (cellSize * 0.45)));
-      for (let step = 0; step <= steps; step++) {
-        const t = step / steps;
-        addCell(a[0] + dx * t, a[2] + dz * t);
+
+      if (length < 0.025 || length > 30) return;
+
+      const steps = Math.max(
+        1,
+        Math.ceil(length / (cellSize * 0.4))
+      );
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+
+        addCell(
+          bandIndex,
+          a.x + dx * t,
+          a.z + dz * t
+        );
       }
     };
+
     root.updateMatrixWorld(true);
+
     root.traverse(mesh => {
-      if (!mesh.isMesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
+      if (
+        !mesh.isMesh ||
+        !mesh.geometry ||
+        !mesh.geometry.attributes.position
+      ) return;
+
       const geometry = mesh.geometry;
       const position = geometry.attributes.position;
       const index = geometry.index;
-      const indices = index ? index.array : null;
-      const triangleCount = index ? Math.floor(index.count / 3) : Math.floor(position.count / 3);
+      const matrix = mesh.matrixWorld.elements;
       const values = position.array;
       const stride = position.itemSize || 3;
-      const matrix = mesh.matrixWorld.elements;
+
+      const triangleCount = index
+        ? Math.floor(index.count / 3)
+        : Math.floor(position.count / 3);
+
       const vertex = vertexIndex => {
         const offset = vertexIndex * stride;
-        const x = values[offset], y = values[offset + 1], z = values[offset + 2];
-        return [matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12], matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13], matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14]];
+
+        const x = values[offset];
+        const y = values[offset + 1];
+        const z = values[offset + 2];
+
+        return new THREE.Vector3(
+          matrix[0] * x + matrix[4] * y +
+            matrix[8] * z + matrix[12],
+          matrix[1] * x + matrix[5] * y +
+            matrix[9] * z + matrix[13],
+          matrix[2] * x + matrix[6] * y +
+            matrix[10] * z + matrix[14]
+        );
       };
+
       for (let triangle = 0; triangle < triangleCount; triangle++) {
         const offset = triangle * 3;
-        const a = vertex(indices ? indices[offset] : offset);
-        const b = vertex(indices ? indices[offset + 1] : offset + 1);
-        const c = vertex(indices ? indices[offset + 2] : offset + 2);
-        const minY = Math.min(a[1], b[1], c[1]);
-        const maxY = Math.max(a[1], b[1], c[1]);
-        if (maxY < 0.08 || minY > wallHeight) continue;
-        const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
-        const acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
-        const nx = aby * acz - abz * acy;
-        const ny = abz * acx - abx * acz;
-        const nz = abx * acy - aby * acx;
-        const normalLength = Math.hypot(nx, ny, nz);
-        if (normalLength < 0.000001 || Math.abs(ny) / normalLength > 0.38) continue;
-        sampleEdge(a, b); sampleEdge(b, c); sampleEdge(c, a);
-      }
-    });
-    const runsByRow = new Map();
-    for (const [rowZ, cells] of rows) {
-      const sortedX = [...cells].sort((a, b) => a - b);
-      const runs = [];
-      for (const cellX of sortedX) {
-        const last = runs[runs.length - 1];
-        if (last && cellX <= last.end + 1) last.end = Math.max(last.end, cellX);
-        else runs.push({ start: cellX, end: cellX });
-      }
-      runsByRow.set(rowZ, runs);
-    }
-    const active = new Map();
-    const completed = [];
-    for (const rowZ of [...runsByRow.keys()].sort((a, b) => a - b)) {
-      const next = new Map();
-      for (const run of runsByRow.get(rowZ)) {
-        const key = run.start + ":" + run.end;
-        const previous = active.get(key);
-        if (previous && previous.endZ === rowZ - 1) {
-          previous.endZ = rowZ; next.set(key, previous);
-        } else next.set(key, { startX: run.start, endX: run.end, startZ: rowZ, endZ: rowZ });
-      }
-      for (const [key, rectangle] of active) if (!next.has(key)) completed.push(rectangle);
-      active.clear();
-      for (const [key, rectangle] of next) active.set(key, rectangle);
-    }
-    for (const rectangle of active.values()) completed.push(rectangle);
-    return completed.map(rectangle => {
-      const widthCells = rectangle.endX - rectangle.startX + 1;
-      const depthCells = rectangle.endZ - rectangle.startZ + 1;
-      return { x: (rectangle.startX + widthCells / 2) * cellSize, z: (rectangle.startZ + depthCells / 2) * cellSize, width: widthCells * cellSize, depth: depthCells * cellSize, bottom: 0, top: wallHeight, height: wallHeight };
-    });
-  }
 
+        const ia = index ? index.getX(offset) : offset;
+        const ib = index ? index.getX(offset + 1) : offset + 1;
+        const ic = index ? index.getX(offset + 2) : offset + 2;
+
+        const a = vertex(ia);
+        const b = vertex(ib);
+        const c = vertex(ic);
+
+        const ab = new THREE.Vector3().subVectors(b, a);
+        const ac = new THREE.Vector3().subVectors(c, a);
+        const normal = new THREE.Vector3().crossVectors(ab, ac);
+
+        const normalLength = normal.length();
+        if (normalLength < 0.000001) continue;
+
+        if (
+          Math.abs(normal.y) / normalLength >
+          wallNormalLimit
+        ) continue;
+
+        const minY = Math.min(a.y, b.y, c.y);
+        const maxY = Math.max(a.y, b.y, c.y);
+
+        if (maxY - minY < 0.025) continue;
+
+        const firstBand = Math.max(
+          0,
+          Math.floor(minY / bandHeight)
+        );
+
+        const lastBand = Math.floor(maxY / bandHeight);
+
+        for (
+          let bandIndex = firstBand;
+          bandIndex <= lastBand;
+          bandIndex++
+        ) {
+          const sliceY =
+            (bandIndex + 0.5) * bandHeight;
+
+          const intersections = [];
+
+          const intersectEdge = (p1, p2) => {
+            const low = Math.min(p1.y, p2.y);
+            const high = Math.max(p1.y, p2.y);
+
+            if (
+              sliceY < low ||
+              sliceY > high ||
+              Math.abs(p2.y - p1.y) < 0.000001
+            ) return;
+
+            const t =
+              (sliceY - p1.y) / (p2.y - p1.y);
+
+            if (t < 0 || t > 1) return;
+
+            intersections.push({
+              x: p1.x + (p2.x - p1.x) * t,
+              z: p1.z + (p2.z - p1.z) * t
+            });
+          };
+
+          intersectEdge(a, b);
+          intersectEdge(b, c);
+          intersectEdge(c, a);
+
+          if (intersections.length < 2) continue;
+
+          let first = intersections[0];
+          let second = intersections[1];
+          let longest = 0;
+
+          for (let i = 0; i < intersections.length; i++) {
+            for (let j = i + 1; j < intersections.length; j++) {
+              const dx = intersections[j].x - intersections[i].x;
+              const dz = intersections[j].z - intersections[i].z;
+              const distance = dx * dx + dz * dz;
+
+              if (distance > longest) {
+                longest = distance;
+                first = intersections[i];
+                second = intersections[j];
+              }
+            }
+          }
+
+          sampleSegment(bandIndex, first, second);
+        }
+      }
+    });
+
+    const records = [];
+
+    for (const [bandIndex, rows] of bands) {
+      const runsByRow = new Map();
+
+      for (const [rowZ, cells] of rows) {
+        const sorted = [...cells].sort((a, b) => a - b);
+        const runs = [];
+
+        for (const cellX of sorted) {
+          const last = runs[runs.length - 1];
+
+          if (last && cellX <= last.end + 1) {
+            last.end = cellX;
+          } else {
+            runs.push({
+              start: cellX,
+              end: cellX
+            });
+          }
+        }
+
+        runsByRow.set(rowZ, runs);
+      }
+
+      const active = new Map();
+      const completed = [];
+
+      const sortedRows = [...runsByRow.keys()]
+        .sort((a, b) => a - b);
+
+      for (const rowZ of sortedRows) {
+        const next = new Map();
+
+        for (const run of runsByRow.get(rowZ)) {
+          const key = `${run.start}:${run.end}`;
+          const previous = active.get(key);
+
+          if (previous && previous.endZ === rowZ - 1) {
+            previous.endZ = rowZ;
+            next.set(key, previous);
+          } else {
+            next.set(key, {
+              startX: run.start,
+              endX: run.end,
+              startZ: rowZ,
+              endZ: rowZ
+            });
+          }
+        }
+
+        for (const [key, rectangle] of active) {
+          if (!next.has(key)) completed.push(rectangle);
+        }
+
+        active.clear();
+
+        for (const [key, rectangle] of next) {
+          active.set(key, rectangle);
+        }
+      }
+
+      for (const rectangle of active.values()) {
+        completed.push(rectangle);
+      }
+
+      const bottom = bandIndex * bandHeight;
+      const top = bottom + bandHeight;
+
+      for (const rectangle of completed) {
+        const widthCells =
+          rectangle.endX - rectangle.startX + 1;
+
+        const depthCells =
+          rectangle.endZ - rectangle.startZ + 1;
+
+        records.push({
+          x: (
+            rectangle.startX +
+            widthCells / 2
+          ) * cellSize,
+
+          z: (
+            rectangle.startZ +
+            depthCells / 2
+          ) * cellSize,
+
+          width: widthCells * cellSize,
+          depth: depthCells * cellSize,
+          bottom,
+          top,
+          height: bandHeight
+        });
+      }
+    }
+
+    return records;
+        }
   resizeRenderer() {
     if (!this.camera || !this.renderer) return;
 
