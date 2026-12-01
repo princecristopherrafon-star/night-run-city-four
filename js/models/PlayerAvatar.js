@@ -1,8 +1,7 @@
-
 export const PLAYER_MODELS = [
   {
     name: "GHILLIE SNIPER",
-    file: "./js/models/GhillieSniper.glb",
+    file: "./js/models/GhillieSnipper.glb",
     jumpAnimation: "special",
     specialAction: "jump"
   },
@@ -363,5 +362,4 @@ export default class PlayerAvatar {
 
     this.scene.remove(this.group);
   }
-  }
-  
+                       }
