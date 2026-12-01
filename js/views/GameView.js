@@ -1,3 +1,4 @@
+
 import Enemy from "../models/Enemy.js";
 import PlayerAvatar from "../models/PlayerAvatar.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -132,7 +133,7 @@ export default class GameView {
   }
 
   buildMapCollisionRecords(root) {
-    const cellSize = 0.85;
+    const cellSize = 0.4;
     const wallHeight = 2.35;
     const rows = new Map();
     const addCell = (x, z) => {
@@ -648,6 +649,7 @@ export default class GameView {
 
     for (const side of [-1, 1]) {
       for (const entranceSide of [-1, 1]) {
+        
         this.addBuildingWall(
           x + side * (width / 2),
           wallHeight / 2,
@@ -1808,9 +1810,9 @@ export default class GameView {
       0.05
     );
 
-    const distance = 5.8;
-    const height = 3.2;
-    const aimDistance = 10;
+    const distance = 4.3;
+    const height = 2.3;
+    const aimDistance = 8.5;
 
     const cameraX =
       player.x + Math.sin(yaw || 0) * distance;
@@ -1831,7 +1833,8 @@ export default class GameView {
       player.z - Math.cos(yaw || 0) * aimDistance;
 
     const aimY =
-      player.y -
+      (player.y || player.groundY || 0) +
+      1.15 -
       Math.tan(pitch || 0) * aimDistance;
 
     const desiredLookTarget = new this.THREE.Vector3(
@@ -1947,4 +1950,7 @@ export default class GameView {
     this.mapRoot = null;
     this.mapCollisionRecords = [];
   }
-      }
+  }
+      
+        
+      
