@@ -1,4 +1,3 @@
-
 import Enemy from "./models/Enemy.js";
 import GameView from "./views/GameView.js";
 
@@ -349,9 +348,7 @@ function installHeightAwareMapCollisionBuilder() {
       return {
         x: (
           rectangle.startX + widthCells / 2
-        ) * cellSize,
-
-        z: (
+        ) * cellSize,        z: (
           rectangle.startZ + depthCells / 2
         ) * cellSize,
 
@@ -763,7 +760,7 @@ export function installCollisionOptimization(
   rebuildSpatialGrid(state, view);
   patchEnemyUpdates();
   attachEnemyGrid(state, view);
-  
+
 
   controller._csFireSpatialState = state;
   controller._csFireCollisionScratch = [];
@@ -776,56 +773,121 @@ export function installCollisionOptimization(
       return originalResolveCollision.call(this);
     }
 
-    const candidates =
-      this._csFireCollisionScratch;
+    const player = this.player;
+    if (!player || !player.velocity) {
+      return originalResolveCollision.call(this);
+    }
+
+    const candidates = this._csFireCollisionScratch;
 
     queryNearbyEntries(
       state,
-      this.player.x,
-      this.player.z,
+      player.x,
+      player.z,
       1.5,
       candidates
     );
 
-    const radius = 0.45;
+    const radius = 0.42;
+    const playerFeet = player.y - 1.7;
+    const playerHead = playerFeet + 1.8;
 
-    const playerFeet = this.player.y - 1.7;
-    const playerHead = this.player.y + 0.1;
+    // Resolve the deepest overlap first. A second pass handles
+    // corners where two walls meet without adding jitter.
+    for (let pass = 0; pass < 2; pass++) {
+      let bestDepth = 0;
+      let bestNormalX = 0;
+      let bestNormalZ = 0;
 
-    for (const entry of candidates) {
-      if (
-        playerFeet >= entry.top ||
-        playerHead <= entry.bottom
-      ) {
-        continue;
+      for (const entry of candidates) {
+        if (
+          playerFeet >= entry.top ||
+          playerHead <= entry.bottom
+        ) {
+          continue;
+        }
+
+        const minX = entry.x - entry.halfW;
+        const maxX = entry.x + entry.halfW;
+        const minZ = entry.z - entry.halfD;
+        const maxZ = entry.z + entry.halfD;
+
+        const closestX = Math.max(
+          minX,
+          Math.min(maxX, player.x)
+        );
+
+        const closestZ = Math.max(
+          minZ,
+          Math.min(maxZ, player.z)
+        );
+
+        let normalX = player.x - closestX;
+        let normalZ = player.z - closestZ;
+        let distance = Math.hypot(normalX, normalZ);
+        let penetration = radius - distance;
+
+        if (distance < 0.000001) {
+          // Player center is inside the rectangle. Push toward
+          // the nearest face, plus the player's collision radius.
+          const toLeft = player.x - minX;
+          const toRight = maxX - player.x;
+          const toNear = player.z - minZ;
+          const toFar = maxZ - player.z;
+
+          const nearest = Math.min(
+            toLeft,
+            toRight,
+            toNear,
+            toFar
+          );
+
+          if (nearest === toLeft) {
+            normalX = -1;
+            normalZ = 0;
+          } else if (nearest === toRight) {
+            normalX = 1;
+            normalZ = 0;
+          } else if (nearest === toNear) {
+            normalX = 0;
+            normalZ = -1;
+          } else {
+            normalX = 0;
+            normalZ = 1;
+          }
+
+          penetration = radius + nearest;
+        } else {
+          if (penetration <= 0) continue;
+
+          normalX /= distance;
+          normalZ /= distance;
+        }
+
+        if (penetration > bestDepth) {
+          bestDepth = penetration;
+          bestNormalX = normalX;
+          bestNormalZ = normalZ;
+        }
       }
 
-      const dx = this.player.x - entry.x;
-      const dz = this.player.z - entry.z;
+      if (bestDepth <= 0) break;
 
-      if (
-        Math.abs(dx) >= entry.halfW + radius ||
-        Math.abs(dz) >= entry.halfD + radius
-      ) {
-        continue;
-      }
+      // Small skin prevents the player from resting exactly
+      // on a floating-point boundary and repeatedly re-colliding.
+      const correction = bestDepth + 0.001;
 
-      const overlapX =
-        entry.halfW + radius - Math.abs(dx);
+      player.x += bestNormalX * correction;
+      player.z += bestNormalZ * correction;
 
-      const overlapZ =
-        entry.halfD + radius - Math.abs(dz);
+      // Remove only velocity directed into the collision face.
+      const intoSurface =
+        player.velocity.x * bestNormalX +
+        player.velocity.z * bestNormalZ;
 
-      if (overlapX < overlapZ) {
-        this.player.x +=
-          Math.sign(dx || 1) * overlapX;
-
-        this.player.velocity.x = 0;
-      } else {
-        this.player.z +=
-          Math.sign(dz || 1) * overlapZ;
-
-        this.player.velocity.z = 0;
+      if (intoSurface < 0) {
+        player.velocity.x -= intoSurface * bestNormalX;
+        player.velocity.z -= intoSurface * bestNormalZ;
       }
     }
   };
@@ -859,5 +921,4 @@ export function installCollisionOptimization(
   );
 
   return true;
-        }
-                                
+}
