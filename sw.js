@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "cs-fire-v10";
+const CACHE_NAME = "cs-fire-v11";
 
 const CORE_FILES = [
   "./",
@@ -19,7 +18,7 @@ const CORE_FILES = [
   // PLAYER MODELS
   "./js/models/Player.js",
   "./js/models/PlayerAvatar.js",
-  "./js/models/GhillieSniper.glb",
+  "./js/models/GhillieSnipper.glb",
   "./js/models/AssaultTeamLeader.glb",
   "./js/models/ConvictCommando.glb",
   "./js/models/BlackOpsOperator.glb",
