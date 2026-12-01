@@ -40,6 +40,12 @@ export default class GameView {
     this.mapUrl = "./assets/fps_map_optimized.glb";
     this.mapRoot = null;
     this.mapCollisionRecords = [];
+    this.mapFloorCache = new Map();
+    this.mapFloorCacheLimit = 384;
+    this.groundRaycaster = null;
+    this.groundRayOrigin = null;
+    this.groundRayDirection = null;
+    this.groundNormalMatrix = null;
     this.mapScale = 0.62;
 
     this.portraitPaths = [
@@ -64,8 +70,9 @@ export default class GameView {
     const THREE = this.THREE;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x101b2b);
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 700);
-    this.camera.position.set(0, 5, 12);
+    this.scene.fog = new THREE.Fog(0x101b2b, 50, 145);
+    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 190);
+    this.camera.position.set(0, 2.8, 4.2);
     this.scene.add(this.camera);
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false, depth: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
@@ -85,6 +92,10 @@ export default class GameView {
     sunlight.castShadow = false;
     this.scene.add(sunlight);
     this.cameraLookTarget = new THREE.Vector3();
+    this.groundRaycaster = new THREE.Raycaster();
+    this.groundRayOrigin = new THREE.Vector3();
+    this.groundRayDirection = new THREE.Vector3(0, -1, 0);
+    this.groundNormalMatrix = new THREE.Matrix3();
     await this.loadCityMap();
     this.baseSceneChildren = new Set(this.scene.children);
     this.createCity();
@@ -120,6 +131,7 @@ export default class GameView {
       }
     });
     this.mapRoot = root;
+    this.mapFloorCache.clear();
     this.scene.add(root);
     this.mapCollisionRecords = this.buildMapCollisionRecords(root);
     console.info("CS FIRE: FPS map loaded", { file: this.mapUrl, scale: this.mapScale, meshes: this.countMapMeshes(root), collisionRegions: this.mapCollisionRecords.length });
@@ -148,6 +160,7 @@ export default class GameView {
       const dz = b[2] - a[2];
       const length = Math.hypot(dx, dz);
       if (length < 0.08 || length > 24) return;
+      if (Math.abs(b[1] - a[1]) > 0.18) return;
       const steps = Math.max(1, Math.ceil(length / (cellSize * 0.45)));
       for (let step = 0; step <= steps; step++) {
         const t = step / steps;
@@ -227,7 +240,7 @@ export default class GameView {
 
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
-
+    
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
 
@@ -402,52 +415,52 @@ export default class GameView {
     getGroundHeight(x, z, currentHeight = 0) {
     let bestHeight = 0;
     let bestDifference = Infinity;
-
     for (const floor of this.floorZones) {
-      if (
-        x < floor.minX ||
-        x > floor.maxX ||
-        z < floor.minZ ||
-        z > floor.maxZ
-      ) {
-        continue;
-      }
-
+      if (x < floor.minX || x > floor.maxX || z < floor.minZ || z > floor.maxZ) continue;
       let height = floor.height || 0;
-
       if (floor.ramp) {
         const range = floor.startZ - floor.endZ;
-
-        const progress = range === 0
-          ? 0
-          : (floor.startZ - z) / range;
-
-        const clamped = Math.max(
-          0,
-          Math.min(1, progress)
-        );
-
-        height =
-          floor.startHeight +
-          (floor.endHeight - floor.startHeight) * clamped;
+        const progress = range === 0 ? 0 : (floor.startZ - z) / range;
+        const clamped = Math.max(0, Math.min(1, progress));
+        height = floor.startHeight + (floor.endHeight - floor.startHeight) * clamped;
       }
-
       if (height > currentHeight + 0.65) continue;
-
       const difference = Math.abs(currentHeight - height);
-
-      if (
-        height > bestHeight ||
-        (
-          height === bestHeight &&
-          difference < bestDifference
-        )
-      ) {
+      if (height > bestHeight || (height === bestHeight && difference < bestDifference)) {
         bestHeight = height;
         bestDifference = difference;
       }
     }
-
+    if (!this.mapRoot || !this.groundRaycaster) return bestHeight;
+    const cellSize = 0.4;
+    const cellX = Math.round(x / cellSize);
+    const cellZ = Math.round(z / cellSize);
+    const levelBand = Math.round(currentHeight * 2);
+    const cacheKey = cellX + ":" + cellZ + ":" + levelBand;
+    let mapHeight = this.mapFloorCache.get(cacheKey);
+    if (mapHeight === undefined) {
+      this.groundRayOrigin.set(cellX * cellSize, currentHeight + 2.5, cellZ * cellSize);
+      this.groundRaycaster.set(this.groundRayOrigin, this.groundRayDirection);
+      this.groundRaycaster.near = 0;
+      this.groundRaycaster.far = 7.5;
+      const hits = this.groundRaycaster.intersectObject(this.mapRoot, true);
+      mapHeight = null;
+      for (const hit of hits) {
+        if (!hit.face || !hit.object) continue;
+        this.groundNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
+        const normal = hit.face.normal.clone().applyMatrix3(this.groundNormalMatrix).normalize();
+        if (normal.y < 0.55) continue;
+        const height = hit.point.y;
+        if (height > currentHeight + 0.65 || height < currentHeight - 4.5) continue;
+        if (mapHeight === null || height > mapHeight) mapHeight = height;
+      }
+      this.mapFloorCache.set(cacheKey, mapHeight);
+      if (this.mapFloorCache.size > this.mapFloorCacheLimit) {
+        const oldestKey = this.mapFloorCache.keys().next().value;
+        this.mapFloorCache.delete(oldestKey);
+      }
+    }
+    if (Number.isFinite(mapHeight) && mapHeight > bestHeight) bestHeight = mapHeight;
     return bestHeight;
   }
 
@@ -713,7 +726,7 @@ export default class GameView {
       thickness,
       darkConcrete
     );
-          for (const side of [-1, 1]) {
+      
       this.addBuildingWall(
         x + side * (doorway / 2 + sideWidth / 2),
         wallHeight / 2,
@@ -977,6 +990,28 @@ export default class GameView {
         height: 4.57
       });
     }
+      }
+        
+      this.addBox(
+        this.scene,
+        buildingX,
+        4.48,
+        -19.8,
+        6.2,
+        0.18,
+        2.4,
+        steel,
+        false
+      );
+
+      this.floorZones.push({
+        minX: buildingX - 3.05,
+        maxX: buildingX + 3.05,
+        minZ: -21.05,
+        maxZ: -18.55,
+        height: 4.57
+      });
+    }
   }
 
   createArenaFloor() {
@@ -1200,6 +1235,8 @@ export default class GameView {
         minZ: z - depth / 2 + 0.55,
         maxZ: z + depth / 2 - 0.55,
         height: y + 0.325
+      });
+      
       });
 
       for (const sx of [-1, 1]) {
@@ -1443,6 +1480,7 @@ export default class GameView {
         20,
         steel,
         true
+        
       );
 
       this.addBox(
@@ -1541,6 +1579,8 @@ export default class GameView {
     this.landmarks = [];
     this.floorZones = [];
     this.animatedObjects = [];
+    this.mapFloorCache.clear();
+    this.cameraInitialized = false;
 
     this.clearTransientEffects();
 
@@ -1694,6 +1734,18 @@ export default class GameView {
         0.16, 0.28, 0.2,
         glove
       );
+                          
+      
+        0, -0.19, -1.62,
+        0.12, 0.12, 0.65,
+        gunDark
+      );
+
+      addPart(
+        0, -0.35, -1.1,
+        0.16, 0.28, 0.2,
+        glove
+      );
 
       addPart(
         0, -0.06, -1.06,
@@ -1804,64 +1856,27 @@ export default class GameView {
 
   setCamera(player, yaw, pitch) {
     if (!this.camera || !player) return;
-
-    const dt = Math.min(
-      Math.max(this.frameDelta || 1 / 60, 0),
-      0.05
-    );
-
-    const distance = 4.3;
-    const height = 2.3;
-    const aimDistance = 8.5;
-
-    const cameraX =
-      player.x + Math.sin(yaw || 0) * distance;
-
-    const cameraZ =
-      player.z + Math.cos(yaw || 0) * distance;
-
-    const desiredCamera = new this.THREE.Vector3(
-      cameraX,
-      (player.y || player.groundY || 0) + height,
-      cameraZ
-    );
-
-    const aimX =
-      player.x - Math.sin(yaw || 0) * aimDistance;
-
-    const aimZ =
-      player.z - Math.cos(yaw || 0) * aimDistance;
-
-    const aimY =
-      (player.y || player.groundY || 0) +
-      1.15 -
-      Math.tan(pitch || 0) * aimDistance;
-
-    const desiredLookTarget = new this.THREE.Vector3(
-      aimX,
-      aimY,
-      aimZ
-    );
-
+    const dt = Math.min(Math.max(this.frameDelta || 1 / 60, 0), 0.05);
+    const angle = yaw || 0;
+    const baseY = (Number.isFinite(player.y) ? player.y : (player.groundY || 0) + 1.7) - 1.7;
+    const distance = 3.05;
+    const shoulder = 0.32;
+    const cameraX = player.x + Math.sin(angle) * distance + Math.cos(angle) * shoulder;
+    const cameraZ = player.z + Math.cos(angle) * distance - Math.sin(angle) * shoulder;
+    const desiredCamera = new this.THREE.Vector3(cameraX, baseY + 1.48, cameraZ);
+    const aimDistance = 6.5;
+    const aimX = player.x - Math.sin(angle) * aimDistance;
+    const aimZ = player.z - Math.cos(angle) * aimDistance;
+    const aimY = baseY + 1.02 - Math.tan(pitch || 0) * aimDistance * 0.72;
+    const desiredLookTarget = new this.THREE.Vector3(aimX, aimY, aimZ);
     if (!this.cameraInitialized) {
       this.camera.position.copy(desiredCamera);
       this.cameraLookTarget.copy(desiredLookTarget);
       this.cameraInitialized = true;
     } else {
-      const cameraAlpha = 1 - Math.exp(-12 * dt);
-      const lookAlpha = 1 - Math.exp(-15 * dt);
-
-      this.camera.position.lerp(
-        desiredCamera,
-        cameraAlpha
-      );
-
-      this.cameraLookTarget.lerp(
-        desiredLookTarget,
-        lookAlpha
-      );
+      this.camera.position.lerp(desiredCamera, 1 - Math.exp(-14 * dt));
+      this.cameraLookTarget.lerp(desiredLookTarget, 1 - Math.exp(-17 * dt));
     }
-
     this.camera.lookAt(this.cameraLookTarget);
   }
 
@@ -1949,8 +1964,11 @@ export default class GameView {
     this.landmarks = [];
     this.mapRoot = null;
     this.mapCollisionRecords = [];
+    this.mapFloorCache.clear();
   }
   }
       
+        
+
         
       
