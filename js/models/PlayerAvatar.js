@@ -1,4 +1,3 @@
-
 export const PLAYER_MODELS = [
   {
     name: "GHILLIE SNIPER",
@@ -60,7 +59,12 @@ export default class PlayerAvatar {
     });
   }
 
-  async setCharacter(index = 0) {
+  setCharacter(index = 0) {
+    this.ready = this.loadCharacter(index);
+    return this.ready;
+  }
+
+  async loadCharacter(index = 0) {
     if (this.disposed) return;
 
     const safeIndex =
@@ -372,4 +376,3 @@ export default class PlayerAvatar {
     this.scene.remove(this.group);
   }
   }
-    
