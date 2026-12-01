@@ -362,4 +362,5 @@ export default class PlayerAvatar {
 
     this.scene.remove(this.group);
   }
-                       }
+  }
+
