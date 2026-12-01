@@ -1,3 +1,4 @@
+
 import Weapon from "../models/Weapon.js";
 
 export default class GameController {
@@ -45,6 +46,16 @@ export default class GameController {
 
     this.raycaster = new THREE.Raycaster();
     this.enemyTracers = [];
+
+    // Spatial collision cache.
+    this.collisionGrid = new Map();
+    this.collisionGridCellSize = 8;
+    this.collisionGridObstacles = null;
+    this.collisionGridBuildings = null;
+    this.collisionGridObstacleCount = -1;
+    this.collisionGridBuildingCount = -1;
+    this.collisionCandidates = [];
+    this.collisionCandidateSet = new Set();
 
     this.$ = id => document.getElementById(id);
   }
@@ -951,9 +962,146 @@ export default class GameController {
       this.endGame();
     }
   }
+
   // ==========================================
-  // COLLISION SYSTEM
+  // COLLISION SPATIAL GRID
   // ==========================================
+
+  getCollisionCellKey(x, z) {
+    const size = this.collisionGridCellSize;
+
+    const cellX = Math.floor(x / size);
+    const cellZ = Math.floor(z / size);
+
+    return cellX + ":" + cellZ;
+  }
+
+  rebuildCollisionGrid() {
+    const obstacles = this.view.obstacles || [];
+    const buildings = this.view.buildings || [];
+
+    this.collisionGrid.clear();
+
+    const insert = object => {
+      if (
+        !object?.position ||
+        !object.userData
+      ) {
+        return;
+      }
+
+      const data = object.userData;
+
+      if (data.solid === false) return;
+
+      const halfWidth = (data.width || 0) / 2;
+      const halfDepth = (data.depth || 0) / 2;
+
+      if (halfWidth <= 0 || halfDepth <= 0) return;
+
+      const size = this.collisionGridCellSize;
+
+      const minX = Math.floor(
+        (object.position.x - halfWidth) / size
+      );
+
+      const maxX = Math.floor(
+        (object.position.x + halfWidth) / size
+      );
+
+      const minZ = Math.floor(
+        (object.position.z - halfDepth) / size
+      );
+
+      const maxZ = Math.floor(
+        (object.position.z + halfDepth) / size
+      );
+
+      for (let cellX = minX; cellX <= maxX; cellX++) {
+        for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
+          const key = cellX + ":" + cellZ;
+
+          let bucket = this.collisionGrid.get(key);
+
+          if (!bucket) {
+            bucket = [];
+            this.collisionGrid.set(key, bucket);
+          }
+
+          bucket.push(object);
+        }
+      }
+    };
+
+    for (const obstacle of obstacles) {
+      insert(obstacle);
+    }
+
+    for (const building of buildings) {
+      insert(building);
+    }
+
+    this.collisionGridObstacles = obstacles;
+    this.collisionGridBuildings = buildings;
+    this.collisionGridObstacleCount = obstacles.length;
+    this.collisionGridBuildingCount = buildings.length;
+  }
+
+  getNearbyCollisionObjects(radius = 0.45) {
+    const obstacles = this.view.obstacles || [];
+    const buildings = this.view.buildings || [];
+
+    if (
+      obstacles !== this.collisionGridObstacles ||
+      buildings !== this.collisionGridBuildings ||
+      obstacles.length !== this.collisionGridObstacleCount ||
+      buildings.length !== this.collisionGridBuildingCount
+    ) {
+      this.rebuildCollisionGrid();
+    }
+
+    this.collisionCandidates.length = 0;
+    this.collisionCandidateSet.clear();
+
+    const size = this.collisionGridCellSize;
+
+    const minX = Math.floor(
+      (this.player.x - radius) / size
+    );
+
+    const maxX = Math.floor(
+      (this.player.x + radius) / size
+    );
+
+    const minZ = Math.floor(
+      (this.player.z - radius) / size
+    );
+
+    const maxZ = Math.floor(
+      (this.player.z + radius) / size
+    );
+
+    for (let cellX = minX; cellX <= maxX; cellX++) {
+      for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
+        const bucket = this.collisionGrid.get(
+          cellX + ":" + cellZ
+        );
+
+        if (!bucket) continue;
+
+        for (const object of bucket) {
+          if (this.collisionCandidateSet.has(object)) {
+            continue;
+          }
+
+          this.collisionCandidateSet.add(object);
+          this.collisionCandidates.push(object);
+        }
+      }
+    }
+
+    return this.collisionCandidates;
+  }
 
   resolveCollision() {
     const radius = 0.45;
@@ -961,10 +1109,7 @@ export default class GameController {
     const playerFeet = this.player.y - 1.7;
     const playerHead = this.player.y + 0.1;
 
-    const obstacles = [
-      ...(this.view.obstacles || []),
-      ...(this.view.buildings || [])
-    ];
+    const obstacles = this.getNearbyCollisionObjects(radius);
 
     for (const obstacle of obstacles) {
       if (
@@ -1098,6 +1243,8 @@ export default class GameController {
   // ==========================================
 
   updateEnemies(dt, time) {
+        
+     
     let nearestDistance = Infinity;
 
     for (const enemy of this.view.enemies) {
@@ -1648,7 +1795,7 @@ export default class GameController {
       knob.style.transform =
         "translate(0px, 0px)";
     };
-
+    
     base.addEventListener("pointerup", release);
     base.addEventListener("pointercancel", release);
     base.addEventListener(
@@ -2110,4 +2257,5 @@ export default class GameController {
 
     this.playAudio();
   }
-    }
+            }
+            
