@@ -83,10 +83,6 @@ export default class Player {
       ? sprintSpeed
       : walkSpeed;
 
-    // ==========================================
-    // STAMINA
-    // ==========================================
-
     if (sprinting) {
       this.stamina = Math.max(
         0,
@@ -98,10 +94,6 @@ export default class Player {
         this.stamina + 13 * dt
       );
     }
-
-    // ==========================================
-    // CAMERA-RELATIVE MOVEMENT
-    // ==========================================
 
     const forwardX = -Math.sin(this.yaw);
     const forwardZ = -Math.cos(this.yaw);
@@ -135,10 +127,6 @@ export default class Player {
     desiredX *= speed * inputPower;
     desiredZ *= speed * inputPower;
 
-    // ==========================================
-    // MOVEMENT SMOOTHING
-    // ==========================================
-
     const currentSpeed = Math.hypot(
       this.velocity.x,
       this.velocity.z
@@ -149,18 +137,19 @@ export default class Player {
       desiredZ
     );
 
-    let response = 11;
+    const directionDot =
+      desiredX * this.velocity.x +
+      desiredZ * this.velocity.z;
+
+    let response = sprinting ? 15 : 18;
 
     if (targetSpeed < 0.01) {
-      response = 13;
+      response = 22;
     } else if (
       currentSpeed > 0.1 &&
-      desiredX * this.velocity.x +
-      desiredZ * this.velocity.z < 0
+      directionDot < 0
     ) {
-      response = 12;
-    } else if (sprinting) {
-      response = 9;
+      response = 20;
     }
 
     const blend =
@@ -172,16 +161,8 @@ export default class Player {
     this.velocity.z +=
       (desiredZ - this.velocity.z) * blend;
 
-    // ==========================================
-    // APPLY MOVEMENT
-    // ==========================================
-
     this.x += this.velocity.x * dt;
     this.z += this.velocity.z * dt;
-
-    // ==========================================
-    // ARENA BOUNDARIES
-    // ==========================================
 
     const oldX = this.x;
     const oldZ = this.z;
@@ -206,10 +187,6 @@ export default class Player {
       this.velocity.z = 0;
     }
 
-    // ==========================================
-    // GROUND AND RAMP DETECTION
-    // ==========================================
-
     let targetGroundY = this.groundY;
 
     if (typeof getGroundHeight === "function") {
@@ -226,12 +203,7 @@ export default class Player {
 
     this.groundY = targetGroundY;
 
-    // ==========================================
-    // JUMP AND GRAVITY
-    // ==========================================
-
     this.velocityY -= 19 * dt;
-
     this.y += this.velocityY * dt;
 
     const feet = this.y - 1.7;
@@ -241,14 +213,9 @@ export default class Player {
       feet <= targetGroundY
     ) {
       this.y = targetGroundY + 1.7;
-
       this.velocityY = 0;
       this.jumpActive = false;
     }
-
-    // ==========================================
-    // CAMERA MOVEMENT BOB
-    // ==========================================
 
     const actualSpeed = Math.hypot(
       this.velocity.x,
@@ -283,5 +250,4 @@ export default class Player {
 
     return this.cameraBob;
   }
-      }
-      
+  }
