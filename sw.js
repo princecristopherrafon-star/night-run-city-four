@@ -1,4 +1,4 @@
-const CACHE_NAME = "cs-fire-v11";
+const CACHE_NAME = "cs-fire-v12";
 
 const CORE_FILES = [
   "./",
