@@ -1,3 +1,4 @@
+
 export const PLAYER_MODELS = [
   {
     name: "GHILLIE SNIPER",
@@ -48,7 +49,15 @@ export default class PlayerAvatar {
     this.movementState = "idle";
     this.lastYaw = 0;
 
-    this.setCharacter(0);
+    // Defer the default load by one microtask.
+    // GameView and the lobby preview can request the selected
+    // character immediately after construction. If they do,
+    // skip the default load so the model is fetched only once.
+    Promise.resolve().then(() => {
+      if (!this.disposed && this.loadToken === 0) {
+        this.setCharacter(0);
+      }
+    });
   }
 
   async setCharacter(index = 0) {
@@ -363,4 +372,4 @@ export default class PlayerAvatar {
     this.scene.remove(this.group);
   }
   }
-
+    
