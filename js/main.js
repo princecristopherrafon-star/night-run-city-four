@@ -203,6 +203,67 @@ async function initializeCSFire() {
       show ? "flex" : "none";
   }
 
+  let startLoadingOverlay = null;
+  let startInProgress = false;
+
+  function ensureStartLoadingOverlay() {
+    if (startLoadingOverlay) return startLoadingOverlay;
+    const overlay = document.createElement("div");
+    overlay.id = "csfire-start-loading";
+    Object.assign(overlay.style, {
+      position: "fixed", inset: "0", zIndex: "10000",
+      display: "none", alignItems: "center", justifyContent: "center",
+      padding: "24px",
+      background: "radial-gradient(ellipse at 50% 35%, rgba(40,55,75,.96), rgba(5,8,14,.99) 72%)",
+      color: "#f4f7fb", fontFamily: "Arial, Helvetica, sans-serif"
+    });
+    overlay.innerHTML = `
+      <div style="width:min(520px,100%);padding:30px 26px;border:1px solid rgba(180,205,230,.2);background:rgba(10,16,25,.94);box-shadow:0 24px 80px rgba(0,0,0,.5)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px">
+          <strong style="font-size:14px;letter-spacing:3px">CS FIRE</strong>
+          <span style="font-size:10px;letter-spacing:2px;color:#ff795f">DEPLOYMENT PREP</span>
+        </div>
+        <div style="font-size:11px;letter-spacing:3px;color:#ff795f;margin-bottom:10px">PLEASE STAND BY</div>
+        <div style="font-size:clamp(24px,6vw,36px);font-weight:900;letter-spacing:1px;margin-bottom:8px">PREPARING BATTLEFIELD</div>
+        <div id="csfire-loading-detail" style="font-size:12px;color:#9eacbd;min-height:18px;margin-bottom:24px">Initializing deployment systems...</div>
+        <div style="height:7px;background:#202b39;overflow:hidden;margin-bottom:10px">
+          <div id="csfire-loading-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff563d,#ffad62);transition:width .2s ease"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;color:#aeb9c7">
+          <span id="csfire-loading-stage">INITIALIZING</span>
+          <strong id="csfire-loading-percent" style="color:#f4f7fb">0%</strong>
+        </div>
+        <div style="height:1px;background:rgba(180,205,230,.14);margin:24px 0 18px"></div>
+        <div style="font-size:10px;line-height:2;color:#9eacbd;letter-spacing:1px">PLAYER OPERATOR · ENEMY UNITS · COMBAT SYSTEMS</div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    startLoadingOverlay = overlay;
+    return overlay;
+  }
+
+  function updateStartLoading(progress, stage, detail) {
+    const overlay = ensureStartLoadingOverlay();
+    overlay.style.display = "flex";
+    const bar = overlay.querySelector("#csfire-loading-bar");
+    const percent = overlay.querySelector("#csfire-loading-percent");
+    const stageElement = overlay.querySelector("#csfire-loading-stage");
+    const detailElement = overlay.querySelector("#csfire-loading-detail");
+    const safeProgress = Math.max(0, Math.min(100, Number(progress) || 0));
+    if (bar) bar.style.width = safeProgress + "%";
+        if (percent) percent.textContent = Math.round(safeProgress) + "%";
+    if (stageElement) stageElement.textContent = String(stage || "PREPARING").toUpperCase();
+    if (detailElement) detailElement.textContent = detail || "Preparing game assets...";
+  }
+
+  function hideStartLoading() {
+    if (startLoadingOverlay) startLoadingOverlay.style.display = "none";
+  }
+
+  function waitForNextFrame() {
+    return new Promise(resolve => requestAnimationFrame(resolve));
+  }
+
   function createPreviewAvatar(
     THREE,
     PlayerAvatar,
@@ -443,7 +504,7 @@ async function initializeCSFire() {
       !previewPlayer
     ) {
       return;
-    }
+          }
 
     const safeDelta = Math.max(
       0,
@@ -648,27 +709,98 @@ async function initializeCSFire() {
     }
 
     // ==========================================
-    // START BUTTON POST-START HANDLER
+    // START BUTTON — PRE-GAME LOADING GATE
     // ==========================================
 
-    // GameController.bind() already connects the
-    // Start button to controller.start().
-    // This listener runs after that start handler.
     if (startButton) {
-      startButton.addEventListener("click", () => {
-        if (!controller.playing) {
-          return;
-        }
+      startButton.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (startInProgress || !controller || !view) return;
 
-        // Apply the selected operator before future resets.
-        view.playerCharacterIndex =
-          selectedCharacterIndex;
-
+        startInProgress = true;
+        startButton.disabled = true;
         saveSelectedCharacter();
 
-        // Release preview GPU resources once gameplay begins.
-        destroyLobbyPreview();
-      });
+        const menu = document.getElementById("menu");
+        const hud = document.getElementById("hud");
+
+        try {
+          view.playerCharacterIndex = selectedCharacterIndex;
+          updateStartLoading(4, "INITIALIZING", "Starting the deployment sequence...");
+
+          // Start synchronously from the tap, then hold simulation until assets are ready.
+          controller.start();
+          if (!controller.playing || !view.playerAvatar) {
+            throw new Error("The game could not initialize the player.");
+          }
+
+          controller.playing = false;
+          if (hud) hud.style.display = "none";
+
+          const avatar = view.playerAvatar;
+          updateStartLoading(
+            12,
+            "PLAYER OPERATOR",
+            "Loading " + (PLAYER_MODELS[selectedCharacterIndex]?.name || "selected operator") + "..."
+          );
+
+          if (!avatar.ready) {
+            throw new Error("The selected player model did not provide a loading task.");
+          }
+
+          await avatar.ready;
+          if (!avatar.model) {
+            throw new Error("The selected player character could not be loaded. Check the GLB file and filename.");
+          }
+
+          updateStartLoading(28, "ENEMY UNITS", "Preparing enemy models and combat animations...");
+
+          const enemies = Array.isArray(view.enemies) ? view.enemies : [];
+                    let readyEnemies = 0;
+          const enemyTasks = enemies.map(async enemy => {
+            if (enemy.modelReady) await enemy.modelReady;
+            readyEnemies++;
+            const progress = 28 + (enemies.length ? (readyEnemies / enemies.length) * 56 : 56);
+            updateStartLoading(
+              progress,
+              "ENEMY UNITS",
+              "Enemy units prepared: " + readyEnemies + " / " + enemies.length
+            );
+          });
+
+          await Promise.all(enemyTasks);
+          updateStartLoading(90, "FINALIZING", "Warming up the battlefield renderer...");
+          view.render();
+          await waitForNextFrame();
+          view.render();
+          await waitForNextFrame();
+
+          updateStartLoading(100, "READY", "All required game assets are prepared. Deploying...");
+          controller.updateCamera();
+          controller.playing = true;
+          controller.paused = false;
+          controller.gameOver = false;
+
+          if (hud) hud.style.display = "flex";
+          saveSelectedCharacter();
+          destroyLobbyPreview();
+          hideStartLoading();
+
+        } catch (error) {
+          console.error("CS FIRE: Pre-game loading failed:", error);
+          controller.playing = false;
+          controller.paused = false;
+          controller.pauseAudio();
+          if (menu) menu.style.display = "flex";
+          if (hud) hud.style.display = "none";
+          hideStartLoading();
+          alert("CS FIRE COULD NOT START:\n\n" + (error?.message || String(error)));
+        } finally {
+          startInProgress = false;
+          startButton.disabled = false;
+        }
+      }, true);
     }
 
     // ==========================================
@@ -873,4 +1005,3 @@ async function initializeCSFire() {
 }
 
 initializeCSFire();
-  
